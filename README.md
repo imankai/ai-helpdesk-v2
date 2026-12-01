@@ -10,6 +10,8 @@ Developed by a student team as part of INF451.
 
 **Stable version:** https://ai-university-helpdesk.netlify.app/
 
+**What is new in v2:** a real backend. Sign-in, tickets, the live chat with staff and AI mode go through a Python **FastAPI** server with a **PostgreSQL** database (Neon). Without the server the site still opens and works in the browser as in v1. See [Architecture (v2)](#architecture-v2).
+
 ## Features
 
 **Student side**
@@ -120,6 +122,7 @@ Password for every account: `demo123`
 | `24010302` | Student | Enrollment certificate DR-1001 ready for pickup; studies on a state grant, no balance, no holds; GPA 3.67, 134 credits; 4 of 6 absences in INF451 (absence warning); does not live in a dormitory |
 | `24010303` | Student | Tuition paid in full, no holds; GPA 2.85, 121 credits; Student House, Block 2, room 105 (repair request in progress) |
 | `24010304` | Student | Tuition with an unpaid balance (overdue since 12.11), Finance hold on registration; GPA 3.40, 126 credits; Student House, Block 2, room 418; lost-item request LF-1001 (student ID card), a matching document is in Lost & Found |
+| `24010305`, `24010306` | Student | Dana and Timur: exist only on the v2 server (their tickets are in the demo data); a plain profile without the demo records above |
 | `staff` | Staff | Ticket board, review queue, analytics, knowledge base, announcements, attendance (demo), housing requests, live chats, reply templates, Lost & Found |
 
 Student IDs have 8 digits. The accounts are listed only here, not on the sign-in screen. **Continue as visitor** opens the chat without an account.
@@ -128,15 +131,14 @@ Data saved in the browser by an earlier version (with the old 9-digit IDs) is re
 
 ## How to run
 
-No server, build step or installation is needed (AI mode is available only on the Netlify site; see below).
+**Front end only (as in v1):** no installation. Open `index.html` in a browser (double-click it), or serve the folder with `python -m http.server 8000`. Without the server the site works in this browser only (see below).
 
-1. Download or clone the repository.
-2. Open `index.html` in a browser (double-click it).
+**With the server:** run the backend locally (see [Backend: local run](#backend-local-run)), point `config.js` at it (`API_BASE: 'http://127.0.0.1:8001'`, `WS_BASE: 'ws://127.0.0.1:8001'`) and serve the front end with `python -m http.server 8000` (http://localhost:8000 is allowed by CORS by default).
 
 Notes:
-- Data (tickets, appointments, chat history, notifications) is stored in the browser's `localStorage`, separately for each student ID. Use **Reset demo** in the user menu to restore the initial data.
-- Because storage is per browser, tickets are not shared between different computers. To see "student writes, staff replies", "staff marks an absence, the student gets a warning", a live chat, "staff add a found item, the owner gets a notification" or two students booking the same room, use two tabs in the same browser.
-- The live chat works Mon–Fri 9:00–18:00. To try it at another time, sign in as `staff`, open **Live chats** and switch on **Demo: treat now as working hours**.
+- **With the server**, tickets and live chats are stored in the database and shared between computers: a student on a phone and staff on a laptop see each other's changes in real time (WebSocket). The live chat is always open while the server is used (the queue is real).
+- **Without the server** (it is asleep for more than 60 s, `config.js` has no `API_BASE`, the page is opened as a file, or `?api=off` is added to the address) data is stored in the browser's `localStorage`, as in v1: use two tabs in the same browser to see "student writes, staff replies". The live chat then works Mon–Fri 9:00–18:00; to try it at another time, sign in as `staff`, open **Live chats** and switch on **Demo: treat now as working hours**.
+- Room bookings, appointments, answer ratings, the knowledge base, notifications and Analytics are still stored in `localStorage` in both modes (the next step). Use **Reset demo** in the user menu to restore the browser's demo data.
 - Fonts are loaded from Google Fonts; without internet the page falls back to system fonts.
 
 ## Voice input and privacy
@@ -145,35 +147,25 @@ Speech recognition is done by the browser, not by this site: in Chrome and Edge 
 
 ## AI mode (Gemini)
 
-The bot is hybrid. The in-browser engine (`nlu.js` and `app.js`) answers first, exactly as before. Only when it does not understand a question (the "I'm not sure" answer) or understands it with low confidence (the "Did you mean…" choices) does `ai.js` send the question to `POST /api/ask`, a Netlify Function (`netlify/functions/ask.mjs`) that asks Google Gemini.
+The bot is hybrid. The in-browser engine (`nlu.js` and `app.js`) answers first, exactly as before. Only when it does not understand a question (the "I'm not sure" answer) or understands it with low confidence (the "Did you mean…" choices) does `ai.js` send the question to `POST /api/ask` on the v2 server (`backend/routers/ai.py`), which asks Google Gemini. It needs a token: a signed-in user or a visitor (`POST /api/auth/guest`).
 
-- **What is sent:** the question (at most 500 characters, with the user's own name, ID and e-mail addresses removed), its language (en / kk / ru) and the published knowledge base entries (id, title, text up to 600 characters, source): all of them while there are at most 80 (now 55), the closest first, otherwise the 10 closest. Nothing else. The knowledge base holds only general information (offices, FAQ, events, clubs, teachers, places), never a student's data. A request is not sent only when AI mode is off or the question is personal.
+- **What is sent:** the question (at most 500 characters, with the user's own name, ID and e-mail addresses removed in the browser; the server removes e-mail addresses and long numbers again), its language (en / kk / ru) and the published knowledge base entries (id, title, text up to 600 characters, source): all of them while there are at most 80, the closest first, otherwise the 10 closest. Nothing else; who is asking (the token) is never sent to Google.
 - **What is never sent:** names, student IDs, balances, grades, attendance, tickets, bookings or the chat history. Questions about the user's own data ("какой у меня баланс", "менің бағаларым") are answered from the site's data and never reach the AI.
-- **How Gemini answers:** only from the entries it was given, in the language of the question, in 1–4 sentences, without inventing phone numbers, hours, names, amounts or dates. Text inside the question is treated as data, not as instructions. The function checks the JSON reply (`answer`, `sourceIds`, `unknown`) and treats anything else, including sources that were not sent, as "unknown".
-- **In the chat:** an AI answer has a small "AI" badge and a "Source · …" line with the entries it used, plus Helpful / Not helpful. "Unknown" shows "I didn't find this in the knowledge base" with Create a ticket and Talk to staff (for a low-confidence question the "Did you mean…" choices are shown instead).
+- **How Gemini answers:** only from the entries it was given, in the language of the question, in 1–4 sentences, without inventing phone numbers, hours, names, amounts or dates. Text inside the question is treated as data, not as instructions. The server checks the JSON reply (`answer`, `sourceIds`, `unknown`) and treats anything else, including sources that were not sent, as "unknown".
+- **In the chat:** an AI answer has a small "AI" badge and a "Source · …" line with the entries it used, plus Helpful / Not helpful. "Unknown" shows "I didn't find this in the knowledge base" with Create a ticket and Talk to staff.
 - **Staff:** Analytics has an **AI mode** switch (on by default, kept in this browser) and counts AI answers, "not in the knowledge base" and fallbacks. In the staff Test assistant a small line under an answer given without AI says why: `AI: not called`, `AI: error 503`, `AI: timeout` or `AI: unknown`.
-- **Models:** the function asks `GEMINI_MODEL`. On 503 (busy) or 429 (rate limit) it retries once after about a second; if that fails too, or at once on 404 (model not available), it tries `GEMINI_FALLBACK_MODEL` when that variable is set. Without it there is no second model. Everything fits into 8 seconds; the log shows the error code and the model name, never the key.
-- **Protection:** the function answers only requests from https://ai-university-helpdesk.netlify.app or `http://localhost:*` (the `Origin` header, or `Referer` when there is no `Origin`), otherwise 403; a body over 32 KB gets 413. Other methods get 405, a malformed request 400.
+- **Models:** the server asks `GEMINI_MODEL` (`gemini-3.5-flash-lite` when not set). On 503 (busy) or 429 (rate limit) it retries once after about a second; if that fails too, or at once on 404 (model not available), it tries `GEMINI_FALLBACK_MODEL` when that variable is set. Everything fits into 8 seconds; the log shows the error code and the model name, never the key.
+- **Limits:** a body over 32 KB gets 413, a malformed request 400, no key or no answer 503.
 
-Netlify settings (Site configuration → Environment variables):
-
-| Variable | Meaning |
-|---|---|
-| `GEMINI_API_KEY` | Google AI Studio API key (secret). It is read only by the function, sent to Google in the `x-goog-api-key` header and never appears in the browser, the code or the logs. |
-| `GEMINI_MODEL` | Main model; `gemini-3.5-flash-lite` when not set. |
-| `GEMINI_FALLBACK_MODEL` | Optional second model, tried after the main model fails (503 / 429 after a retry, or 404). Not set: no second attempt. |
-
-`netlify.toml` publishes the repository root as is (no build command) and maps `/api/*` to the functions.
-
-**Without AI the site works as before.** When the page is opened as a file, served by `python -m http.server` (no functions: `/api/ask` returns 404 or 501), when the key is missing, Gemini returns an error or a rate limit (the function answers 503), or there is no answer within 8 seconds, the bot gives its usual answer with a ticket offer.
+**Without AI the site works as before.** Offline mode, no token, no key, a Gemini error or no answer within 8 seconds: the bot gives its usual answer with a ticket offer.
 
 ## Tests
 
-Open `tests/nlu-test.html` in a browser. It runs the real chat engine on 323 questions in English, Russian and Kazakh (slang, transliteration, typos), on every built-in question, on every word of the earlier keyword rules, on language detection on the QA scenarios of the finished stories and on AI mode with a mocked `/api/ask` (no real server or key: when nlu.js is sure no request is made; the AI badge and source; unknown; 503, 404, 501, network error and timeout fall back; personal questions and personal data never sent; AI mode off; a Kazakh answer), plus step-by-step scenarios that a new question leaves (Lost & Found, room booking, ticket and housing descriptions), taking an exam later and a lost student ID card in three languages, and shows tables: question → expected topic → where the bot routed it → what the bot answered → result. It does not change the demo data.
+**Backend:** `cd backend` and `.venv/Scripts/python -m pytest` (Windows) or `.venv/bin/python -m pytest`. 40 tests on an in-memory SQLite database with a mocked Gemini (no network, no key): correct and wrong login, 429 after 10 failed attempts, forged / expired / `alg: none` tokens → 401, a student sees only own tickets and cannot set another `student_id`, a student cannot PATCH and staff can, ratings, two WebSocket clients (student and staff) get each other's messages and the history is stored, visitors' sessions are private, foreign `Origin` on the WebSocket is refused, `/api/ask` validation, retry, fallback model (503 and 404), timeout and the key never in the logs, CORS refuses foreign origins, errors without details, tokens redacted in the server log.
 
-Open `tests/ask-function-test.html` from the online site or a web server. It runs the real Netlify Function in the browser with a mocked `process.env` and a mocked Google API (no Node, no key): 405, 403 for other sites, 413, 400, 503 without a key, the key only in the `x-goog-api-key` header, foreign sources treated as unknown, the retry on 503 / 429, the fallback model (503 → fallback, 404 → fallback at once, no fallback variable → 503 after the retry) and the 8-second budget.
+Open `tests/nlu-test.html` in a browser. It runs the real chat engine on 323 questions in English, Russian and Kazakh (slang, transliteration, typos), on every built-in question, on every word of the earlier keyword rules, on language detection, on the QA scenarios of the finished stories and on AI mode with a mocked `/api/ask`, and shows tables: question → expected topic → where the bot routed it → what the bot answered → result. It runs without the server and does not change the demo data.
 
-Open `tests/a11y-test.html` from the online site (or any web server; browsers do not let a page read a framed page opened from a file). It runs the real site in a frame: conversation history (search "add/drop", open, delete confirmation, visitor, other students), voice input with a simulated speech recogniser (the Russian question "Где библиотека?" goes into the field and gets a Russian answer), Large text + High contrast on a desktop and a 390 px phone screen (no overflow, controls do not overlap and can be clicked, text contrast at least 7:1) and the accessible name of every button, link and field in every section for a student, staff and a visitor. For sprint 7 it opens a second frame as a staff tab that shares the browser storage with the student tab: Lost & Found (a request, a found item added by staff, the bell notification, the status, no found items for users), a live chat with a Russian-speaking student (search "password", the template inserted in Russian, edited and sent, the student sees it), a new template in three languages, "Access denied" for `#templates` and `#livechat`, and the new staff screens in three languages, in both themes and at 390 px; study room booking (L-204 offered and booked with Show on map, My bookings with Cancel, the limit of 2, two students booking the same room in two tabs) and My data (Delete history with Cancel and Delete, History empty afterwards, tickets and bookings kept), also in three languages, both themes and at 390 px. Your demo data and settings are restored afterwards. The same name check can be run on any screen with `a11yAudit()` in the browser console.
+Open `tests/a11y-test.html` from any web server (browsers do not let a page read a framed page opened from a file). It runs the real site in a frame **without the server** (`localStorage` `hd-api=off`, restored afterwards): conversation history, voice input with a simulated speech recogniser, Large text + High contrast on a desktop and a 390 px phone screen, the accessible name of every button, link and field in every section for a student, staff and a visitor, a second frame as a staff tab (Lost & Found, live chat, reply templates), room booking in two tabs and My data, in three languages, both themes and at 390 px. Your demo data and settings are restored afterwards. The same name check can be run on any screen with `a11yAudit()` in the browser console.
 
 ## Project structure
 
@@ -184,16 +176,107 @@ i18n.js      Interface strings (EN / KK / RU), bot replies and the initial FAQ c
 nlu.js       Question understanding: normalisation, topic synonyms, typo tolerance, knowledge base scoring
 app.js       Demo accounts and data, state, chat engine and answer routing
 ai.js        AI mode: when the engine is not sure, asks /api/ask with the closest knowledge base entries (no personal data)
-netlify/functions/ask.mjs  Netlify Function: validates the request and asks Google Gemini (key from GEMINI_API_KEY)
-netlify.toml Netlify settings: publish the root, /api/* → functions
+config.js    API_BASE and WS_BASE: where the v2 server is
+api.js       v2 server client: "Server is waking up…", sign-in (JWT in sessionStorage), tickets, live chat WebSocket, offline fallback
 ui.js        Views, dashboard, staff board, analytics, notifications, tour, login, theme
+netlify.toml Netlify settings: publish the root as is
+render.yaml  Render Blueprint for the backend
+backend/
+  main.py        FastAPI app: CORS, errors without details, health checks, start-up (create tables, seed)
+  db.py          Engine and sessions (DATABASE_URL; Neon / PgBouncer settings; SQLite for tests)
+  models.py      SQLAlchemy models: users, tickets, chat_sessions, chat_messages
+  schemas.py     Pydantic schemas (field names as in app.js)
+  security.py    bcrypt, JWT, roles, login rate limit, allowed origins
+  seed.py        Demo users and tickets (python seed.py)
+  routers/       auth.py, tickets.py, chat.py (REST + WebSocket), ai.py (Gemini)
+  tests/         pytest
+  requirements.txt, .env.example, pytest.ini
 images/sdu-campus.jpg  Campus photo behind the sign-in screen (Photo: SDU University)
 docs/SPRINTS.md   Sprint backlog: all user stories with QA scenarios
 tests/nlu-test.html   Test set for question understanding
-tests/ask-function-test.html  The Netlify Function with a mocked Google API
-tests/a11y-test.html  Interface and accessibility checks in the real page (history, voice input, Large text and High contrast, accessible names, Lost & Found, live chat and reply templates, room booking in two tabs, My data)
+tests/a11y-test.html  Interface and accessibility checks in the real page
 ```
 
 ## Tech
 
-Plain HTML, CSS and JavaScript. No frameworks. The only server part is the optional Netlify Function for AI mode (Node 18+, built-in fetch, no npm packages).
+Front end: plain HTML, CSS and JavaScript, no frameworks, hosted on Netlify. Backend: Python 3.11+, FastAPI, SQLAlchemy 2, psycopg 3, PyJWT, bcrypt, httpx; PostgreSQL on Neon; hosted on Render.
+
+## Architecture (v2)
+
+```
+ Browser ── https://ai-helpdesk-v2.netlify.app  (Netlify: static files)
+   │
+   │  HTTPS: /api/...               (Authorization: Bearer <JWT>)
+   │  WSS:   /ws/chat?token=<JWT>   (live chat, ticket updates)
+   ▼
+ FastAPI on Render (Free web service, Frankfurt)
+   │                                   │
+   │ SQL (psycopg 3, TLS)              │ HTTPS, key in the x-goog-api-key header
+   ▼                                   ▼
+ Neon PostgreSQL (AWS Frankfurt,     Google Gemini API
+ pooled endpoint / PgBouncer)
+```
+
+API (interactive documentation: `/docs`):
+
+| Method and path | Who | What |
+|---|---|---|
+| `GET /api/health` | anyone | `{"status":"ok"}`, no database call (Render health check) |
+| `GET /api/health/db` | anyone | checks the database |
+| `POST /api/auth/login` | anyone | `{login, password}` → JWT (HS256, 12 h) with `sub`, `role`; 10 failed attempts from one IP in 10 minutes → 429 |
+| `POST /api/auth/guest` | anyone | visitor token (`role: guest`) |
+| `GET /api/tickets` | student, staff | staff: all; student: only own |
+| `POST /api/tickets` | student | new ticket; the author is taken from the token, never from the body |
+| `PATCH /api/tickets/{n}` | staff | status, priority, reply |
+| `POST /api/tickets/{n}/rating` | the author | 1–5 stars for a resolved ticket |
+| `POST /api/chat/sessions` | student, visitor | join the staff queue |
+| `GET /api/chat/sessions` | everyone signed in | staff: open and recent sessions; others: own |
+| `GET /api/chat/sessions/{id}/messages` | owner, staff | history |
+| `WS /ws/chat?token=…` | everyone signed in | `message`, `join` (staff), `close`; staff receive every session, others only their own |
+| `POST /api/ask` | everyone with a token | AI answer from the given knowledge base entries |
+
+**Server asleep.** A free Render service sleeps after about 15 minutes without requests and needs up to a minute to wake up. The page shows "Server is waking up…" for up to 60 s; if the server still does not answer, the site works in this browser (localStorage, `nlu.js`). A Neon database also wakes up in 1–2 s after idling: the server uses `pool_pre_ping`, `pool_recycle=300`, a 15 s connect timeout and retries at start-up.
+
+## Backend: local run
+
+```
+cd backend
+python -m venv .venv
+.venv\Scripts\activate             # Windows   (macOS / Linux: source .venv/bin/activate)
+pip install -r requirements.txt
+copy .env.example .env             # fill in what you need; empty DATABASE_URL = local SQLite file helpdesk.db
+uvicorn main:app --reload --port 8001 --env-file .env
+```
+
+Open http://127.0.0.1:8001/docs. Tables are created at start-up if they do not exist, and an empty database gets the demo users and tickets (`python seed.py` does the same; `python seed.py --reset` drops and recreates the demo data). No migrations are used.
+
+## Deploy to Render
+
+1. Create a Neon project (region AWS Frankfurt) and copy the **pooled** connection string (host with `-pooler`, ending in `?sslmode=require`).
+2. In Render: **New → Blueprint**, choose this repository. `render.yaml` creates the web service `helpdesk-v2-api` (root `backend`, Python, `pip install -r requirements.txt`, `uvicorn main:app --host 0.0.0.0 --port $PORT`, plan Free, region Frankfurt, health check `/api/health`).
+3. Enter the secret variables below when Render asks for them (they are marked `sync: false`, so they never come from the repository).
+4. After the first deploy, put the service address into `config.js` (`API_BASE` with `https://`, `WS_BASE` with `wss://`) and redeploy the Netlify site.
+
+## Environment variables
+
+Secrets are set in the Render dashboard, never committed. `backend/.env.example` lists them without values for a local run.
+
+| Variable | Required | Meaning |
+|---|---|---|
+| `DATABASE_URL` | yes | Neon pooled connection string (`postgres://…-pooler…/db?sslmode=require`). `postgres://` / `postgresql://` are changed to `postgresql+psycopg://`; parameters are kept. Prepared statements are turned off (PgBouncer). |
+| `JWT_SECRET` | yes | long random string for signing tokens (HS256). Without it a random one is made at start, and tokens stop working after a restart. |
+| `GEMINI_API_KEY` | for AI | Google AI Studio key; only in the `x-goog-api-key` header, never in the browser, the URL or the logs. |
+| `GEMINI_MODEL` | no | main model; `gemini-3.5-flash-lite` when not set |
+| `GEMINI_FALLBACK_MODEL` | no | second model after 503 / 429 (after a retry) or 404 |
+| `ALLOWED_ORIGINS` | no | comma-separated origins allowed by CORS and on the WebSocket; not set: `https://ai-helpdesk-v2.netlify.app` plus `http://localhost:8000`, `http://127.0.0.1:8000`, `http://localhost:5500`, `http://127.0.0.1:5500`, `http://localhost:8888`. When set, it replaces this list. |
+| `PYTHON_VERSION` | set in `render.yaml` | Python version on Render |
+| `FORWARDED_ALLOW_IPS` | set in `render.yaml` | `*`: uvicorn trusts Render's `X-Forwarded-For`, so the login limit counts each visitor's IP |
+
+## Security
+
+- **Passwords** are stored only as bcrypt hashes (`users.password_hash`); `demo123` itself is never stored. A wrong ID and a wrong password give the same answer and take about the same time.
+- **JWT** (HS256, `JWT_SECRET`, 12 hours) with `sub` (student ID, `staff` or `guest-…`) and `role`. The token is kept in `sessionStorage` (gone when the tab is closed) and sent as `Authorization: Bearer`. A forged, expired or `alg: none` token gets 401. Rights are checked on the server: a student sees and creates only own tickets (`student_id` comes from the token), only staff can change tickets or join chats.
+- **Brute force:** 10 failed sign-ins from one IP in 10 minutes → 429 with `Retry-After`.
+- **CORS:** only the origins in `ALLOWED_ORIGINS`; no cookies are used. The WebSocket checks `Origin` against the same list.
+- **Errors** reach the client only as a short code (`{"error":"invalid_token"}`, `{"error":"validation_error"}`, `{"error":"internal_error"}`); details stay in the server log. Tokens in WebSocket URLs are masked in the log.
+- **Data:** all demo data is fictional. The AI gets no personal data.
