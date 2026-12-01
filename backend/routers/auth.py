@@ -17,7 +17,12 @@ _DUMMY_HASH = hash_password(secrets.token_urlsafe(16))
 
 
 def client_ip(request: Request) -> str:
-    # on Render uvicorn trusts X-Forwarded-For (FORWARDED_ALLOW_IPS=*), so this is the visitor's address
+    """The address the login limit counts. Render's proxy appends the visitor's address to X-Forwarded-For, so only the LAST
+    entry is trusted: earlier entries come from the client and can be forged. Without the header (local run): the socket address."""
+    xff = request.headers.get("x-forwarded-for", "")
+    last = xff.split(",")[-1].strip() if xff else ""
+    if last:
+        return last
     return request.client.host if request.client else "unknown"
 
 

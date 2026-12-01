@@ -67,3 +67,20 @@ def test_forged_expired_and_missing_tokens_get_401(client):
         assert r.json() == {"error": "invalid_token"}
     assert client.get("/api/tickets").status_code == 401
     assert client.get("/api/tickets", headers=auth(token(client, "staff"))).status_code == 200
+
+
+def test_forged_x_forwarded_for_does_not_reset_the_limit(client):
+    """Render appends the real address at the end of X-Forwarded-For; a client-supplied first entry must not count."""
+    proxy = "203.0.113.7"                                  # what Render's proxy adds: the visitor's real address
+    for i in range(10):
+        r = client.post("/api/auth/login", json={"login": "24010301", "password": "nope"},
+                        headers={"X-Forwarded-For": f"10.0.0.{i}, {proxy}"})
+        assert r.status_code == 401
+    # a new forged first address every time: still the same visitor
+    r = client.post("/api/auth/login", json={"login": "24010301", "password": "demo123"},
+                    headers={"X-Forwarded-For": f"198.51.100.99, {proxy}"})
+    assert r.status_code == 429
+    # another real visitor (different last address) is not blocked
+    r = client.post("/api/auth/login", json={"login": "24010301", "password": "demo123"},
+                    headers={"X-Forwarded-For": "203.0.113.8"})
+    assert r.status_code == 200

@@ -270,13 +270,12 @@ Secrets are set in the Render dashboard, never committed. `backend/.env.example`
 | `GEMINI_FALLBACK_MODEL` | no | second model after 503 / 429 (after a retry) or 404 |
 | `ALLOWED_ORIGINS` | no | comma-separated origins allowed by CORS and on the WebSocket; not set: `https://ai-helpdesk-v2.netlify.app` plus `http://localhost:8000`, `http://127.0.0.1:8000`, `http://localhost:5500`, `http://127.0.0.1:5500`, `http://localhost:8888`. When set, it replaces this list. |
 | `PYTHON_VERSION` | set in `render.yaml` | Python version on Render |
-| `FORWARDED_ALLOW_IPS` | set in `render.yaml` | `*`: uvicorn trusts Render's `X-Forwarded-For`, so the login limit counts each visitor's IP |
 
 ## Security
 
 - **Passwords** are stored only as bcrypt hashes (`users.password_hash`); `demo123` itself is never stored. A wrong ID and a wrong password give the same answer and take about the same time.
 - **JWT** (HS256, `JWT_SECRET`, 12 hours) with `sub` (student ID, `staff` or `guest-…`) and `role`. The token is kept in `sessionStorage` (gone when the tab is closed) and sent as `Authorization: Bearer`. A forged, expired or `alg: none` token gets 401. Rights are checked on the server: a student sees and creates only own tickets (`student_id` comes from the token), only staff can change tickets or join chats.
-- **Brute force:** 10 failed sign-ins from one IP in 10 minutes → 429 with `Retry-After`.
+- **Brute force:** 10 failed sign-ins from one IP in 10 minutes → 429 with `Retry-After`. The IP is the **last** address in `X-Forwarded-For` (the one Render's proxy adds); earlier addresses can be forged by the client and are ignored. Without the header (local run) the socket address is used.
 - **CORS:** only the origins in `ALLOWED_ORIGINS`; no cookies are used. The WebSocket checks `Origin` against the same list.
 - **Errors** reach the client only as a short code (`{"error":"invalid_token"}`, `{"error":"validation_error"}`, `{"error":"internal_error"}`); details stay in the server log. Tokens in WebSocket URLs are masked in the log.
 - **Data:** all demo data is fictional. The AI gets no personal data.

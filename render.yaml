@@ -12,9 +12,6 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.13.4"
-      # Render's proxy sets X-Forwarded-For; uvicorn trusts it, so the login limit counts real visitor IPs
-      - key: FORWARDED_ALLOW_IPS
-        value: "*"
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET
