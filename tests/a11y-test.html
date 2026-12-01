@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Help Desk · Interface and accessibility tests</title>
+<style>
+  body{font:15px/1.45 "Segoe UI",Arial,sans-serif;margin:24px;color:#14213a;background:#f3f5f9}
+  h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:24px 0 8px}
+  p{margin:4px 0 12px;color:#3d4a60}
+  .sum{font-size:17px;font-weight:700;color:#14213a}
+  table{border-collapse:collapse;width:100%;background:#fff}
+  th,td{border:1px solid #d5dce8;padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:#e4ebf5}
+  td.ok{color:#1a6b3a;font-weight:700}td.bad{color:#b3341f;font-weight:700}
+  tr.fail{background:#fdeceb}
+  #app{border:1px solid #d5dce8;background:#fff;display:block;margin-top:16px}
+</style>
+</head>
+<body>
+<h1>Interface and accessibility tests</h1>
+<p>Runs the real site in the frame below: conversation history in the interface (US23), voice input with a simulated speech recogniser, Large text and High contrast on a phone-sized screen, and the accessible name of every button, link and field in every section for a student, staff and a visitor (US24).
+Sprint 7 adds a second frame as a staff tab that shares the browser storage with the student tab: Lost &amp; Found (request, found item, bell notification, status, no found items for users), a live chat with a Russian-speaking student and reply templates, access to the staff sections, the new screens in three languages, both themes and on a phone; study room booking (an offer, Confirm, Show on map, My bookings, the limit of 2, two students booking the same room in two tabs) and My data (Delete history with Cancel and Delete).
+Your demo data and settings are saved before the run and restored after it.</p>
+<p>Browsers block access to a framed page opened from a file, so open this page from the online site (https) or a local web server.</p>
+<div id="out" class="sum">Running…</div>
+<iframe id="app" title="Help Desk under test" width="1200" height="820"></iframe>
+<script>
+const KEYS=['hd-state','hd-a11y','hd-ui','hd-tour','hd-theme','hd-side'],saved={};
+KEYS.forEach(k=>{saved[k]=localStorage.getItem(k)});
+const restore=()=>KEYS.forEach(k=>saved[k]==null?localStorage.removeItem(k):localStorage.setItem(k,saved[k]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* CSS transitions and animations of the frame are finished before a layout check: a headless browser with virtual time does not advance them,
+   so the sidebar (margin-left .22s) would still be measured at its start; in a normal browser this changes nothing */
+const settle=()=>{try{d.getAnimations().forEach(a=>{try{a.finish()}catch(_){}})}catch(_){}};
+const F=document.getElementById('app'),rows=[];
+let w,d;
+const add=(name,ok,detail)=>{rows.push({name,ok:ok===true,detail:ok===true?(detail||''):String(detail??ok)});document.getElementById('out').textContent='Running… '+rows.length+' checks done, last: '+name};
+function load(){return new Promise(res=>{F.onload=()=>{w=F.contentWindow;d=F.contentDocument;res()};F.src='../index.html?t='+Date.now()})}
+const $=id=>d.getElementById(id);
+async function login(id){if(id==='guest')$('guest-btn').click();else{$('l-name').value=id;$('l-pass').value='demo123';$('login-form').requestSubmit()}await sleep(300)}
+async function logout(){w.toLogin();await sleep(200)}
+const lastBot=()=>{const r=[...d.querySelectorAll('#log .row:not(.me):not(.typing)')];return r.length?r[r.length-1].textContent:''};
+/* relative luminance and contrast ratio of two CSS colours */
+const rgb=c=>(c.match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(Number);
+const lum=c=>{const [r,g,b]=rgb(c).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b};
+const ratio=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const bgOf=(el,win)=>{win=win||w;while(el){const c=win.getComputedStyle(el).backgroundColor;if(c&&!/rgba\(0, 0, 0, 0\)|transparent/.test(c))return c;el=el.parentElement}return'rgb(255,255,255)'};
+/* every button, link and field of the current page needs an accessible name */
+function audit(label){const bad=w.a11yAudit();add('Accessible names: '+label,bad.length===0,bad.join(', '))}
+function audit2(win,label){const bad=win.a11yAudit();add('Accessible names: '+label,bad.length===0,bad.join(', '))}
+/* a fake speech recogniser: returns the given text, or keeps listening until stop() */
+function fakeSpeech(text,hold){w.SpeechRecognition=class{start(){this.started=true;if(!hold)setTimeout(()=>this.say(),60)}
+  say(){this.onresult&&this.onresult({resultIndex:0,results:[Object.assign([{transcript:text}],{isFinal:true})]});this.onend&&this.onend()}
+  stop(){this.onend&&this.onend()}}}
+
+async function run(){
+  try{if(!F.contentDocument&&location.protocol==='file:')throw 0}catch(_){}
+  localStorage.removeItem('hd-state');localStorage.setItem('hd-tour','["24010301","24010302","24010303","24010304"]');localStorage.setItem('hd-ui','en');localStorage.removeItem('hd-a11y');localStorage.setItem('hd-theme','light');localStorage.setItem('hd-side','1');
+  await load();
+  if(!d){document.getElementById('out').textContent='The frame cannot be read here (page opened from a file). Open this page from the online site or a web server.';restore();return}
+  w.sessionStorage.clear();await logout();
+  audit('sign-in screen');
+  /* ---------- sign-in screen: clean form, always English, campus photo, 8-digit IDs ---------- */
+  {const L=$('login'),shown=[...L.querySelectorAll('button,input,select,a')].filter(e=>e.offsetParent).map(e=>e.id||e.className);
+  add('Sign-in · only Student ID, Password, Sign in, Continue as visitor and the theme button',shown.join()==='icon-btn theme-btn,l-name,l-pass,primary,guest-btn'&&/\bor\b/.test(L.querySelector('.orline').textContent),shown.join());
+  add('Sign-in · no language switch, no Accessibility block, no demo accounts, no password hint',!L.querySelector('[data-lang],[data-ax],#accounts')&&!/Demo accounts|demo123|Accessibility|Large text/.test(L.textContent)&&!$('l-pass').placeholder&&!$('l-name').placeholder,'');
+  add('Sign-in · "HelpDesk | Chat" and three current facts',L.querySelector('.login-brand').textContent==='HelpDesk|Chat'&&[...L.querySelectorAll('.facts b')].map(b=>b.textContent).join()==='3 languages,One place,Live chat with staff'&&/room bookings and document requests/.test(L.textContent)&&!/4 offices|1 place/.test(L.textContent),[...L.querySelectorAll('.facts b')].map(b=>b.textContent).join());
+  const ph=L.querySelector('.login-photo'),pcs=w.getComputedStyle(ph),ov=w.getComputedStyle(L.querySelector('.login-art'),'::before').backgroundColor;
+  await new Promise(r=>ph.complete?r():ph.addEventListener('load',r,{once:true}));
+  const kb=(await (await fetch('../images/sdu-campus.jpg')).blob()).size/1024;
+  add('Sign-in · campus photo as a decorative cover background (alt="", aria-hidden), at most ~300 KB',/images\/sdu-campus\.jpg$/.test(ph.src)&&ph.getAttribute('alt')===''&&ph.getAttribute('aria-hidden')==='true'&&pcs.objectFit==='cover'&&ph.naturalWidth>0&&kb<=310,'object-fit '+pcs.objectFit+', '+kb.toFixed(0)+' KB');
+  add('Sign-in · a dark blue layer #0A2A66 with opacity 0.6–0.7 over the photo',/rgba\(10, 42, 102, 0\.(6|65|7)\d*\)/.test(ov),ov);
+  const wt=[L.querySelector('.login-art h1'),...L.querySelectorAll('.facts b,.facts span'),L.querySelector('.art-note'),L.querySelector('.login-brand')].map(e=>w.getComputedStyle(e).color);
+  const a=parseFloat(ov.split(',')[3]),worst='rgb('+[10,42,102].map(c=>Math.round(a*c+(1-a)*255)).join(',')+')';   /* the layer over a white part of the photo */
+  add('Sign-in · all text on the photo is white, contrast at least 4.5:1 even over the brightest part of the photo',wt.every(c=>c==='rgb(255, 255, 255)')&&ratio('rgb(255,255,255)',worst)>=4.5,'worst '+ratio('rgb(255,255,255)',worst).toFixed(2)+' '+wt.filter(c=>c!=='rgb(255, 255, 255)').join());
+  add('Sign-in · small note "Student project prototype. Not an official SDU service. Photo: SDU University"',L.querySelector('.art-note').textContent==='Student project prototype. Not an official SDU service. Photo: SDU University','');}
+  /* always English, whatever was chosen before; after signing in the saved language comes back */
+  localStorage.setItem('hd-ui','ru');await load();await sleep(200);
+  const lgIn=d.documentElement.lang==='en'&&d.querySelector('#login h2').textContent==='Sign in'&&$('guest-btn').textContent==='Continue as visitor';
+  await login('24010302');const lgRu=d.documentElement.lang==='ru'&&$('nav-home').textContent.trim()==='Главная';await logout();
+  add('Sign-in · always in English even when Russian was chosen; after signing in the interface is in Russian; after logging out English again',lgIn&&lgRu&&d.documentElement.lang==='en'&&d.querySelector('#login h2').textContent==='Sign in'&&localStorage.getItem('hd-ui')==='ru','in '+lgIn+' ru '+lgRu);
+  localStorage.setItem('hd-ui','en');
+  /* 8-digit IDs; the old 9-digit ones are no longer accounts */
+  $('l-name').value='249900002';$('l-pass').value='demo123';$('login-form').requestSubmit();await sleep(150);
+  const oldNo=d.body.classList.contains('auth-out')&&!$('login-err').hidden;
+  await login('24010302');
+  add('Sign-in · 8-digit student IDs (24010302 works, the old 249900002 does not)',oldNo&&d.body.classList.contains('role-student')&&/Imangali/.test($('mn-name').textContent),'old rejected '+oldNo);
+  await logout();
+  /* old data saved by the previous version (state v5 with 9-digit IDs) is replaced by the new demo data */
+  localStorage.setItem('hd-state',JSON.stringify({v:5,tickets:[{n:1,uid:'249900002',who:'Imangali',office:'IT Support',desc:'old',status:'Open',at:Date.now()}],convs:{'249900002':[]}}));
+  await load();await sleep(200);await login('24010302');
+  const ns=localStorage.getItem('hd-state')||'';
+  add('Old saved data with 9-digit IDs is reset to the new demo data',JSON.parse(ns).v===7&&!/2499000\d\d/.test(ns)&&/24010302/.test(ns)&&!JSON.parse(ns).tickets.some(t=>t.desc==='old'),ns.slice(0,80));
+  await logout();
+  localStorage.setItem('hd-state',JSON.stringify({v:6,tickets:[{n:1,uid:'24010302',who:'Imangali',office:'IT Support',desc:'old v6',status:'Open',at:Date.now()}],appts:[{who:'24010305',name:'Dana',at:Date.now()+864e5,with:'Advisor Aigerim N.'}]}));
+  await load();await sleep(200);
+  const n6=localStorage.getItem('hd-state')||'';
+  add('Saved data of version 6 (old teacher and advisor names) is reset to version 7',JSON.parse(n6).v===7&&!/Advisor Aigerim|Dr\.|old v6/.test(n6)&&/Ayaulym/.test(n6),n6.slice(0,80));
+  localStorage.removeItem('hd-state');await load();await sleep(200);
+  /* language, Large text and High contrast after signing in: student, staff and visitor */
+  for(const r of ['24010302','staff','guest']){await login(r);$('user-btn').click();await sleep(30);
+    const ok=!!$('lang-btn').offsetParent&&!!$('lang-btn').getAttribute('aria-label')&&!!d.querySelector('#user-menu [data-ax="large"]').offsetParent&&!!d.querySelector('#user-menu [data-ax="contrast"]').offsetParent;
+    d.querySelector('#user-menu [data-ax="contrast"]').click();await sleep(30);const on=d.documentElement.classList.contains('a11y-contrast');d.querySelector('#user-menu [data-ax="contrast"]').click();await sleep(20);
+    add('After sign-in · '+r+': the globe (language) and the profile menu with Large text and High contrast are in the header and work',ok&&on&&!d.documentElement.classList.contains('a11y-contrast'),'');
+    d.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await logout()}
+  /* phone: the photo is a narrow strip at the top, the form stays easy to use */
+  F.width=390;await sleep(300);
+  {const art=d.querySelector('.login-art').getBoundingClientRect(),sub=d.querySelector('#login-form .primary').getBoundingClientRect(),over=d.documentElement.scrollWidth-d.documentElement.clientWidth;
+  add('Sign-in · phone (390 px): the photo is a narrow strip at the top, the form fits without sideways scrolling',art.height<=130&&art.top===0&&sub.bottom<=F.height&&sub.width>=300&&over<=1&&!d.querySelector('.login-art .art-body').offsetParent,'strip '+art.height+'px, Sign in bottom '+sub.bottom+', overflow '+over);
+  audit('sign-in screen · phone');}
+  F.width=1200;await sleep(250);
+  /* ---------- tab title and icon ---------- */
+  {const icons=[...d.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]')].map(l=>l.getAttribute('rel')+' '+l.getAttribute('href')+(l.sizes&&l.sizes.value?' '+l.sizes.value:''));
+  add('Tab icon · favicon.svg, favicon-32.png and apple-touch-icon.png, theme-color #0056D2, no old data: icon',icons.join()==='icon images/favicon.svg,icon images/favicon-32.png 32x32,apple-touch-icon images/apple-touch-icon.png'&&d.querySelector('meta[name="theme-color"]').content==='#0056D2'&&!d.querySelector('link[href^="data:"]')&&!d.getElementById('mark'),icons.join());
+  const img=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+  const [sv,p32,ap]=await Promise.all(['../images/favicon.svg','../images/favicon-32.png','../images/apple-touch-icon.png'].map(img));
+  const cv=document.createElement('canvas');cv.width=cv.height=180;const cx=cv.getContext('2d');if(ap)cx.drawImage(ap,0,0);const px=cx.getImageData(0,0,1,1).data;
+  add('Tab icon · the files load; 32×32 PNG; apple-touch-icon is 180×180 with an opaque white margin',!!sv&&!!p32&&p32.naturalWidth===32&&!!ap&&ap.naturalWidth===180&&ap.naturalHeight===180&&px[3]===255&&px[0]===255&&px[1]===255&&px[2]===255,(p32&&p32.naturalWidth)+' / '+(ap&&ap.naturalWidth)+' corner '+[...px].join());}
+  add('Tab title · the sign-in screen is "HelpDesk | Chat"',d.title==='HelpDesk | Chat','"'+d.title+'"');
+  await login('24010302');w.show('chat');await sleep(30);const tt1=d.title;w.show('campus');await sleep(30);const tt2=d.title;w.setUI('ru');const tt3=d.title;w.show('mydata');const tt4=d.title;w.setUI('kk');w.show('home');const tt5=d.title;w.setUI('en');
+  add('Tab title · "<page> · HelpDesk" in the interface language',tt1==='Chat · HelpDesk'&&tt2==='Campus map · HelpDesk'&&tt3==='Карта кампуса · HelpDesk'&&tt4==='Мои данные · HelpDesk'&&tt5==='Басты бет · HelpDesk',[tt1,tt2,tt3,tt4,tt5].join(' | '));
+  await logout();
+  add('Tab title · after logging out "HelpDesk | Chat" again',d.title==='HelpDesk | Chat','"'+d.title+'"');
+  await login('staff');w.show('chat');const tt6=d.title;w.show('att');const tt7=d.title;w.show('livechat');const tt8=d.title;await logout();
+  add('Tab title · staff: "Test assistant · HelpDesk", no "(demo)" and no "SDU" in any title',tt6==='Test assistant · HelpDesk'&&tt7==='Attendance · HelpDesk'&&tt8==='Live chats · HelpDesk'&&![tt1,tt2,tt6,tt7,tt8].some(t=>/SDU|\(demo\)/.test(t)),[tt6,tt7,tt8].join(' | '));
+  /* ---------- student ---------- */
+  await login('24010302');
+  for(const v of ['home','chat','history','tickets','appts','campus','faq','about']){w.show(v);await sleep(60);audit('student · '+v)}
+  w.show('chat');w.ask('Where is the library?');w.ask('What events are on campus this week?');await sleep(9000);
+  audit('student · chat with answers (cards, Register, Show on map, rating buttons)');
+  /* QA1: History → search add/drop → the conversation of a week ago → opens with all messages */
+  w.openHistory(null,'add/drop');await sleep(80);
+  const items=d.querySelectorAll('.hiitem');
+  add('QA1 History search "add/drop" finds one conversation, highlighted',items.length===1&&!!items[0].querySelector('mark'),items.length+' items');
+  items[0]&&items[0].click();await sleep(80);
+  const msgs=d.querySelectorAll('.hilog .row');
+  add('QA1 the conversation opens with all 4 messages and sources; Continue and Delete are there',msgs.length===4&&d.querySelectorAll('.hilog .src').length===2&&!!d.querySelector('[data-hi="cont"]')&&!!d.querySelector('[data-hi="del"]'),msgs.length+' messages');
+  audit('student · history conversation');
+  d.querySelector('[data-hi="del"]').click();await sleep(50);
+  add('Delete asks for confirmation inside the page',!!d.querySelector('.hiconfirm [data-hi="yes"]'),'no confirmation');
+  audit('student · delete confirmation');
+  d.querySelector('[data-hi="no"]').click();await sleep(50);
+  /* the questions just asked are a new conversation, listed first */
+  w.openHistory(null,'');await sleep(50);
+  add('US23 the chat just written is saved as a new conversation, listed first',(d.querySelector('.hiitem b')||{}).textContent==='Where is the library?',(d.querySelector('.hiitem b')||{}).textContent);
+  /* QA4: voice input, Russian */
+  w.show('chat');w.newChat();$('mic-lang').value='ru';$('mic-lang').dispatchEvent(new Event('change'));
+  fakeSpeech('Где библиотека?');$('mic').click();await sleep(200);
+  add('QA4 recognised Russian text appears in the field and is not sent automatically',$('q').value==='Где библиотека?'&&!d.querySelector('#log .row.me'),$('q').value);
+  add('QA4 after recognition the status says to check and send',/check it and press Send/.test($('mic-st').textContent),$('mic-st').textContent);
+  $('form').requestSubmit();await sleep(2500);
+  add('QA4 the answer is in Russian with the library location',/Библиотека/.test(lastBot())&&/севернее корпуса D/.test(lastBot()),lastBot().slice(0,120));
+  fakeSpeech('',true);$('mic').click();await sleep(50);
+  add('US24 while recording: the button turns into Stop and a visible indicator is shown',$('mic').classList.contains('rec')&&$('mic').getAttribute('aria-pressed')==='true'&&$('mic').getAttribute('aria-label')==='Stop'&&!!d.querySelector('#mic-st .dot')&&!$('mic-st').hidden,$('mic').outerHTML.slice(0,120));
+  audit('student · chat while recording');
+  $('mic').click();await sleep(50);
+  add('US24 Stop ends the recording',!$('mic').classList.contains('rec')&&$('mic').getAttribute('aria-pressed')==='false','still recording');
+  w.SpeechRecognition=undefined;w.webkitSpeechRecognition=undefined;$('mic').click();await sleep(50);
+  add('US24 a browser without speech recognition gets a clear message and the chat still works',/cannot recognize speech/.test($('mic-st').textContent),$('mic-st').textContent);
+  w.SpeechRecognition=class{start(){setTimeout(()=>{this.onerror&&this.onerror({error:'not-allowed'});this.onend&&this.onend()},30)}stop(){}};$('mic').click();await sleep(120);
+  add('US24 no microphone permission → a clear message',/(No access to the microphone|opened as a file)/.test($('mic-st').textContent),$('mic-st').textContent);
+  /* QA5: Large text + High contrast, then a phone-sized screen */
+  const before=d.querySelector('#log .row:not(.me) .bub').getBoundingClientRect().height;
+  w.setA11y('large',true);w.setA11y('contrast',true);await sleep(100);
+  const bub=d.querySelector('#log .row:not(.me) .bub'),cs=w.getComputedStyle(bub),zoom=w.getComputedStyle(d.body).zoom,cr=ratio(cs.color,bgOf(bub));
+  add('QA5 Large text: the interface is shown at 125%',zoom==='1.25'&&bub.getBoundingClientRect().height>=before,'zoom '+zoom);
+  add('QA5 High contrast: answer text contrast is at least 7:1',cr>=7,'contrast '+cr.toFixed(1));
+  add('QA5 settings are remembered',JSON.parse(localStorage.getItem('hd-a11y')||'{}').large===true,localStorage.getItem('hd-a11y'));
+  for(const [wd,label] of [[1200,'desktop'],[390,'phone (390 px)']]){
+    F.width=wd;await sleep(250);
+    for(const v of ['chat','home','history','campus']){w.show(v);await sleep(80);
+      const de=d.documentElement,over=de.scrollWidth-de.clientWidth;
+      const btns=[...d.querySelectorAll('button')].filter(b=>b.offsetParent&&!b.closest('[hidden]')&&!b.closest('.pop')&&!b.closest('.tour')&&!b.closest('.quick')&&!b.closest('.tabs2'));   /* quick questions and text tabs are sideways-scrolling strips */
+      const vw=d.documentElement.clientWidth,out=btns.filter(b=>{const r=b.getBoundingClientRect();return r.width<8||r.height<8||r.right>vw+1||r.left<-1});
+      add('QA5 Large text + High contrast, '+label+', '+v+': no sideways overflow, every button visible',over<=1&&out.length===0,'overflow '+over+'px; outside: '+out.map(b=>b.id||b.textContent.trim().slice(0,20)).join(', '))}
+    w.show('chat');await sleep(60);
+    const ctl=['q','mic','mic-lang'].map(id=>$(id)).concat([d.querySelector('#form button[type=submit]')]),rs=ctl.map(e=>e.getBoundingClientRect());
+    const overlap=rs.some((a,i)=>rs.some((b,j)=>j>i&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1));
+    /* the centre of each control must hit that control (nothing covers it) */
+    const clickable=ctl.slice(1).every(e=>{const r=e.getBoundingClientRect(),hit=d.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return hit&&(hit===e||e.contains(hit))});
+    add('QA5 '+label+': question field, microphone, language and Send do not overlap and can be clicked',!overlap&&clickable,(overlap?'overlap ':'')+(clickable?'':'not clickable'));
+    audit('large text + high contrast, '+label);
+  }
+  F.width=1200;w.setA11y('large',false);w.setA11y('contrast',false);await sleep(100);
+  /* ---------- staff ---------- */
+  await logout();await login('staff');
+  for(const v of ['staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound','chat','history','campus','faq','about']){w.show(v);await sleep(60);audit('staff · '+v)}
+  w.show('kb');w.kbOpen('ev-hack');await sleep(60);audit('staff · knowledge base editor');w.kbClose();
+  w.show('staff');const tk=d.querySelector('#s-board [data-n]');if(tk){tk.click();await sleep(60);audit('staff · ticket drawer')}
+  /* ---------- visitor ---------- */
+  await logout();await login('guest');
+  w.show('history');await sleep(60);
+  add('QA2 visitor: History explains that it needs a sign-in, shows a Sign in button and no conversations',/only after signing in/.test($('hi').textContent)&&!!d.querySelector('[data-hi="signin"]')&&!d.querySelector('.hiitem'),$('hi').textContent.slice(0,100));
+  for(const v of ['chat','history','campus','faq','about']){w.show(v);await sleep(60);audit('visitor · '+v)}
+  w.show('chat');w.ask('What events are on campus this week?');await sleep(6000);
+  const saved2=JSON.parse(localStorage.getItem('hd-state')||'{}').convs||{};
+  add('QA2 visitor: the chat is not saved to any history',!saved2.guest&&!Object.keys(saved2).includes('null'),Object.keys(saved2).join());
+  /* QA3: one student does not see the other's conversations */
+  await logout();await login('24010303');w.openHistory(null,'Wi-Fi қосылмайды');await sleep(60);
+  const other=d.querySelectorAll('.hiitem').length;w.openHistory(null,'');await sleep(40);
+  const own=[...d.querySelectorAll('.hiitem b')].map(b=>b.textContent);
+  add('QA3 student 24010303 does not see the conversations of 24010302 (or the questions just asked by 24010302)',other===0&&!own.includes('Where is the library?')&&own.length===3,own.join(' | '));
+  /* keyboard: Esc closes the user menu */
+  $('user-btn').click();await sleep(30);const opened=!$('user-menu').hidden;d.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(30);
+  add('US24 keyboard: Esc closes the user menu',opened&&$('user-menu').hidden,'menu still open');
+  add('US24 the page has one h1 and the chat log is announced (aria-live)',d.querySelectorAll('h1').length>=1&&$('log').getAttribute('aria-live')==='polite'&&$('log').getAttribute('role')==='log','');
+  /* ---------- Sprint 7 (US25, US26, US4): a student tab and a staff tab, two frames of this page that share the browser storage ---------- */
+  const G=document.createElement('iframe');G.id='app2';G.title='Help Desk under test, staff tab';G.width=1200;G.height=820;F.after(G);
+  const wk=()=>new Date(2026,10,25,11,0);                    /* Wednesday 11:00: inside the live chat hours, whatever day the test runs */
+  await logout();await login('24010302');w.clock=wk;w.show('chat');w.newChat();
+  /* QA1 */
+  w.ask('I lost a black backpack in the canteen yesterday');await sleep(2600);
+  const lfMsg=lastBot(),lfN=(lfMsg.match(/LF-(\d{4})/)||[])[1];
+  add('QA1 "I lost a black backpack in the canteen yesterday" → request with item, place, date and a number LF-…',!!lfN&&/black backpack/.test(lfMsg)&&/Canteen/.test(lfMsg)&&/Date: \d\d\.\d\d\.\d{4}/.test(lfMsg),lfMsg.slice(0,160));
+  /* QA2 */
+  const reqN=()=>JSON.parse(localStorage.getItem('hd-state')).lf.reqs.length,n1=reqN();
+  w.ask('потерял рюкзак в столовой');await sleep(2600);
+  add('QA2 no date → the bot asks when, with Today / Yesterday buttons, and no request is created',/Когда вы его потеряли/.test(lastBot())&&[...d.querySelectorAll('#log .row:last-child .acts button')].map(b=>b.textContent).join()==='Сегодня,Вчера,Отмена'&&reqN()===n1,lastBot().slice(0,120));
+  d.querySelector('#log .row:last-child .acts button:last-child').click();await sleep(1600);
+  audit('student · chat with Lost & Found answers');
+  /* staff tab */
+  await new Promise(res=>{G.onload=res;G.src='../index.html?t='+Date.now()});
+  const g=G.contentWindow,gd=G.contentDocument,g$=id=>gd.getElementById(id);g.clock=wk;
+  g.toLogin();await sleep(150);g$('l-name').value='staff';g$('l-pass').value='demo123';g$('login-form').requestSubmit();await sleep(300);
+  /* QA3: staff add a black backpack found in the canteen; the owner's tab gets the bell notification and the status says found */
+  g.show('lostfound');await sleep(80);audit2(g,'staff · Lost & Found');
+  const lf=g$('lf-form');lf.what.value='Black backpack';lf.where.value='Canteen';lf.when.value='2026-11-25';const bell0=+$('bell-n').textContent;lf.requestSubmit();await sleep(400);
+  add('QA3 staff add a black backpack found in the canteen → the matching request LF-'+lfN+' is named and its owner notified',new RegExp('Possible owner: LF-'+lfN).test(g$('lf-msg').textContent),g$('lf-msg').textContent);
+  add('QA3 the student tab shows the notification in the bell (without a page reload)',+$('bell-n').textContent===bell0+1&&!$('bell-n').hidden&&/LF-\d{4}: a similar item may have been found/.test($('bell-list').textContent),$('bell-n').textContent+' '+$('bell-list').textContent.slice(0,80));
+  $('bell').click();await sleep(50);d.querySelector('#bell-list .note').click();await sleep(2600);
+  add('QA3 the owner checks the status → a similar item was found, office, room, hours and what to bring',/similar item has been found/.test(lastBot())&&/Room: Security Office/.test(lastBot())&&/Hours: Mon–Fri 8:00–20:00/.test(lastBot())&&/Bring your student ID/.test(lastBot()),lastBot().slice(0,200));
+  /* QA4: the found-items list (with the ID card) is never shown to a user */
+  w.location.hash='#lostfound';await sleep(80);
+  add('QA4 a student opening #lostfound gets "Access denied" and no found item (ID card) anywhere on the page',!$('v-denied').hidden&&$('v-lostfound').hidden&&!$('lf-items').innerHTML&&!/Student ID card|Blue umbrella/.test(d.body.textContent),'denied '+!$('v-denied').hidden);
+  /* QA5: live chat with a Russian-speaking student */
+  await logout();await login('24010303');w.clock=wk;w.show('chat');w.ask('Позовите оператора');await sleep(2200);
+  $('q').value='Я забыл пароль от портала';$('form').requestSubmit();await sleep(300);
+  g.show('livechat');await sleep(100);
+  const qi=gd.querySelector('#lc-queue [data-lc]');
+  add('QA5 the chat is in the staff queue with the student, the language (РУС) and "Waiting"',!!qi&&/Kenan/.test(qi.textContent)&&/РУС/.test(qi.textContent)&&/Waiting/.test(qi.textContent)&&g$('c-l').textContent==='1',qi?qi.textContent:'no chat');
+  qi.click();await sleep(80);
+  add('QA5 the chat shows the language and the conversation before the handover and after it',/Language: Русский/.test(g$('lc-head').textContent)&&/Позовите оператора/.test(g$('lc-thread').textContent)&&/Я забыл пароль от портала/.test(g$('lc-thread').textContent),g$('lc-thread').textContent.slice(0,160));
+  audit2(g,'staff · live chat open');
+  g$('lc-tq').value='password';g$('lc-tq').dispatchEvent(new Event('input'));await sleep(40);
+  const first=gd.querySelector('#lc-tres .tpli');
+  add('QA5 search "password" → the password-reset template first, shown in Russian',!!first&&/Password reset/.test(first.textContent)&&/Чтобы сбросить пароль/.test(first.textContent),first?first.textContent.slice(0,100):'none');
+  first.querySelector('button').click();await sleep(40);
+  const ins=g$('lc-text').value;
+  add('QA5 one click inserts the template in Russian into the reply field, ready to edit',ins.startsWith('Чтобы сбросить пароль')&&gd.activeElement===g$('lc-text')&&/Inserted in Русский/.test(g$('lc-msg').textContent),ins.slice(0,80)+' · '+g$('lc-msg').textContent);
+  g$('lc-text').value=ins+' Kenan, если не получится, напишите.';g$('lc-form').requestSubmit();await sleep(500);
+  const stu=[...d.querySelectorAll('#log .row.staff')].pop();
+  add('QA5 the edited reply is sent and the student sees it in their chat (other tab, no reload)',!!stu&&/Чтобы сбросить пароль/.test(stu.textContent)&&/Kenan, если не получится, напишите\./.test(stu.textContent)&&/Сотрудник подключился/.test($('log').textContent),stu?stu.textContent.slice(0,80):lastBot().slice(0,80));
+  $('q').value='Спасибо, получилось';$('form').requestSubmit();await sleep(400);
+  add('US26 the student\'s answer reaches the staff tab',/Спасибо, получилось/.test(g$('lc-thread').textContent),'not in thread');
+  /* QA6: a new template in three languages is listed and in the live chat search right away */
+  g.show('templates');await sleep(60);g$('tp-add').click();await sleep(40);audit2(g,'staff · template editor');
+  const tf=g$('tp-form');tf['t-en'].value='Exam re-take';tf['x-en'].value='Re-takes are in January.';tf['t-ru'].value='Пересдача';tf['x-ru'].value='Пересдачи проходят в январе.';tf.requestSubmit();await sleep(40);
+  add('QA6 a template without Kazakh is not saved and the editor says what is missing',!tf.hidden&&/Missing: KK/.test(tf.querySelector('.kberr').textContent)&&!/Exam re-take/.test(g$('tp-list').textContent),tf.querySelector('.kberr').textContent);
+  tf['t-kk'].value='Емтиханды қайта тапсыру';tf['x-kk'].value='Қайта тапсыру қаңтарда өтеді.';tf.requestSubmit();await sleep(60);
+  add('QA6 with all three languages it is saved and appears in the template list',tf.hidden&&/Exam re-take/.test(g$('tp-list').textContent)&&/available in live chats/.test(g$('tp-msg').textContent),g$('tp-msg').textContent);
+  g.show('livechat');g$('lc-tq').value='re-take';g$('lc-tq').dispatchEvent(new Event('input'));await sleep(40);
+  add('QA6 the new template is available in the open live chat at once (in Russian)',/Exam re-take/.test(g$('lc-tres').textContent)&&/Пересдачи проходят в январе/.test(g$('lc-tres').textContent),g$('lc-tres').textContent.slice(0,100));
+  g$('lc-close').click();await sleep(400);
+  $('q').value='Где библиотека?';$('form').requestSubmit();await sleep(2600);
+  add('US26 staff close the chat → the student is told and the next question goes to the assistant again',/Сотрудник закрыл чат/.test($('log').textContent)&&/севернее корпуса D/.test(lastBot())&&!/Где библиотека/.test(g$('lc-thread').textContent),lastBot().slice(0,80));
+  /* QA7: a student and a visitor cannot open the template editor or the live chats */
+  for(const h of ['templates','livechat']){w.location.hash='#'+h;await sleep(60);
+    add('QA7 student: #'+h+' shows "Access denied" and no data',!$('v-denied').hidden&&$('v-'+h).hidden&&!$('tp-list').innerHTML&&!$('lc-queue').innerHTML,'denied '+!$('v-denied').hidden)}
+  await logout();await login('guest');
+  for(const h of ['templates','livechat']){w.location.hash='#'+h;await sleep(60);
+    add('QA7 visitor: #'+h+' shows "Access denied"',!$('v-denied').hidden&&$('v-'+h).hidden,'denied '+!$('v-denied').hidden)}
+  /* the new staff screens: three languages without missing texts, light and dark theme, phone width */
+  for(const l of ['en','kk','ru']){g.setUI(l);for(const v of ['livechat','templates','lostfound']){g.show(v);await sleep(40);
+    const raw=(g$('v-'+v).innerText.match(/(^|\s)(lf|lc|tp|sv|n)\.[a-zA-Z.]+/g)||[]);
+    add('Languages: staff · '+v+' · '+l.toUpperCase()+' has no untranslated texts',raw.length===0&&gd.documentElement.lang===l,raw.join(', '))}}
+  g.setUI('en');
+  for(const th of ['light','dark']){gd.documentElement.dataset.theme=th;g.show('livechat');gd.querySelector('#lc-queue [data-lc]').click();await sleep(60);
+    const els=[gd.querySelector('.lci b'),gd.querySelector('.lci small'),gd.querySelector('#lc-thread .row.me .bub'),gd.querySelector('.tpli span')].filter(Boolean),low=els.map(e=>ratio(g.getComputedStyle(e).color,bgOf(e,g))).filter(r=>r<4.5);
+    add('Theme '+th+': text in Live chats has contrast of at least 4.5:1',els.length===4&&low.length===0,low.map(r=>r.toFixed(1)).join(', ')||els.length+' elements')}
+  gd.documentElement.dataset.theme='light';G.width=390;await sleep(250);
+  for(const v of ['livechat','templates','lostfound']){g.show(v);await sleep(80);
+    const de=gd.documentElement,over=de.scrollWidth-de.clientWidth,vw=de.clientWidth;
+    const out=[...gd.querySelectorAll('#v-'+v+' button')].filter(b=>b.offsetParent).filter(b=>{const r=b.getBoundingClientRect();return r.width<8||r.height<8||r.right>vw+1||r.left<-1});
+    add('Phone (390 px): staff · '+v+': no sideways overflow, every button visible',over<=1&&out.length===0,'overflow '+over+'px; outside: '+out.map(b=>b.textContent.trim().slice(0,20)).join(', '))}
+  G.remove();
+  /* ---------- Sprint 7 (US27, US28): study room booking and My data; a second frame is another student's tab ---------- */
+  const st0=()=>JSON.parse(localStorage.getItem('hd-state')||'{}');
+  const clickAct=async(re,wait)=>{const b=[...d.querySelectorAll('#log .row:last-child .acts button')].find(x=>re.test(x.textContent));if(b)b.click();await sleep(wait||1700);return !!b};
+  w.clock=()=>new Date();                                   /* real time: the demo bookings are dated from today */
+  await logout();await login('24010301');w.show('chat');w.newChat();
+  /* QA1 */
+  w.ask('Book a room for 4 people tomorrow at 14:00');await sleep(2600);
+  const offer=[...d.querySelectorAll('#log .row:last-child .acts button')].map(b=>b.textContent);
+  add('QA1 "Book a room for 4 people tomorrow at 14:00" → L-204 is offered first (rooms big enough and free)',offer[0]==='L-204 (6 seats)'&&/Free rooms for 4 people/.test(lastBot()),offer.join(', '));
+  await clickAct(/^L-204/);await clickAct(/^Confirm$/);
+  add('QA1 after Confirm: the booking with room, date, time and a Show on map button',/Room booked/.test(lastBot())&&/L-204 — up to 6 people · Library, floor 2/.test(lastBot())&&/14:00–16:00/.test(lastBot())&&!!d.querySelector('#log .row:last-child .acts button'),lastBot().slice(0,160));
+  audit('student · chat with a room booking');
+  await clickAct(/^Show on map$/,150);
+  add('QA1 Show on map opens the campus map at the Library',!$('v-campus').hidden&&/Library/.test($('cm-panel').textContent),$('cm-panel').textContent.slice(0,60));
+  w.show('bookings');await sleep(60);
+  add('QA1 the booking is in My bookings with Cancel',/L-204/.test($('bk').textContent)&&!!d.querySelector('[data-bkc]')&&$('c-b').textContent==='1',$('bk').textContent.slice(0,100));
+  audit('student · My bookings');
+  d.querySelector('[data-bkc]').click();await sleep(40);
+  add('US27 Cancel asks for confirmation inside the page',!!d.querySelector('#bk .hiconfirm [data-bky]')&&/Cancel the booking of L-204/.test($('bk').textContent),'no confirmation');
+  audit('student · cancel confirmation');
+  d.querySelector('[data-bkn]').click();await sleep(40);
+  add('US27 "Keep it" keeps the booking',!!d.querySelector('[data-bkc]')&&st0().rooms.some(b=>b.uid==='24010301'&&b.room==='L-204'&&b.status==='active'),'');
+  /* QA3: a second booking, then the third one is refused */
+  w.show('chat');w.ask('book a room for 2 people tomorrow at 18:00');await sleep(2600);await clickAct(/seats/);await clickAct(/^Confirm$/);
+  w.ask('book a room for 2 people the day after tomorrow at 10:00');await sleep(2600);
+  add('QA3 a third active booking is not made and the bot explains the limit of 2',/already have 2 active bookings/.test(lastBot())&&st0().rooms.filter(b=>b.uid==='24010301'&&b.status==='active').length===2,lastBot().slice(0,120));
+  /* QA2: two students choose the same room and time in two tabs */
+  const G2=document.createElement('iframe');G2.title='Help Desk under test, second student';G2.width=1200;G2.height=820;F.after(G2);
+  await logout();await login('24010303');w.show('chat');w.ask('book L-301 tomorrow at 15:00 for 5 people');await sleep(2600);
+  await new Promise(res=>{G2.onload=res;G2.src='../index.html?t='+Date.now()});
+  const g2=G2.contentWindow,g2d=G2.contentDocument;g2.toLogin();await sleep(150);g2d.getElementById('l-name').value='24010304';g2d.getElementById('l-pass').value='demo123';g2d.getElementById('login-form').requestSubmit();await sleep(300);
+  g2.show('chat');g2.ask('book L-301 tomorrow at 15:00 for 5 people');await sleep(2600);
+  const last2=()=>{const r=[...g2d.querySelectorAll('#log .row:not(.me):not(.typing)')];return r.length?r[r.length-1]:null};
+  const both=/Book this room\?/.test(lastBot())&&/Book this room\?/.test(last2().textContent);
+  await clickAct(/^Confirm$/);
+  [...last2().querySelectorAll('.acts button')].find(b=>b.textContent==='Confirm').click();await sleep(1700);
+  const alt=[...last2().querySelectorAll('.acts button')].map(b=>b.textContent);
+  add('QA2 both students see the confirmation; the first gets the room, the second "no longer free" and another free room',both&&/Room booked/.test(lastBot())&&/L-301 is no longer free/.test(last2().textContent)&&alt.length>0&&!alt.some(x=>/L-301/.test(x))&&
+    st0().rooms.filter(b=>b.room==='L-301'&&b.status==='active'&&b.from===15).length===1,last2().textContent.slice(0,140));
+  G2.remove();
+  /* QA4, QA5: My data → Delete history → Cancel, then Delete */
+  await logout();await login('24010302');
+  $('user-btn').click();await sleep(30);$('menu-mydata').click();await sleep(60);
+  const md0=st0(),nConv=(md0.convs['24010302']||[]).length,nTk=md0.tickets.filter(t=>t.uid==='24010302').length,nRb=md0.rooms.length;
+  add('US28 My data lists what is stored and where (conversations, ratings, tickets, requests, bookings, notifications, settings)',!$('v-mydata').hidden&&/Conversations with the assistant/.test($('md').textContent)&&/Room bookings/.test($('md').textContent)&&/In this browser/.test($('md').textContent)&&/Example for the demo/.test($('md').textContent),$('md').textContent.slice(0,100));
+  audit('student · My data');
+  d.querySelector('[data-mdd]').click();await sleep(40);
+  add('QA4 Delete history asks "Delete all N conversations? This cannot be undone."',new RegExp('Delete all '+nConv+' conversations\\? This cannot be undone\\.').test($('md').textContent)&&nConv>=2,$('md').textContent.slice(-160));
+  audit('student · Delete history confirmation');
+  d.querySelector('[data-mdn]').click();await sleep(40);
+  add('QA5 Cancel deletes nothing',(st0().convs['24010302']||[]).length===nConv&&!!d.querySelector('[data-mdd]'),'');
+  d.querySelector('[data-mdd]').click();await sleep(30);d.querySelector('[data-mdy]').click();await sleep(80);
+  const after=st0();w.openHistory(null,'');await sleep(50);
+  add('QA4 all conversations are deleted and History is empty; tickets and bookings stay',(after.convs['24010302']||[]).length===0&&!after.events.some(e=>e.k==='fb'&&e.uid==='24010302')&&!d.querySelector('.hiitem')&&/no saved conversations/i.test($('hi').textContent)&&
+    after.tickets.filter(t=>t.uid==='24010302').length===nTk&&after.rooms.length===nRb,$('hi').textContent.slice(0,80));
+  w.show('chat');w.ask('удали мою историю');await sleep(2600);
+  add('US28 "удали мою историю" → a button to My data, nothing deleted by the bot',/Сам я ничего не удаляю/.test(lastBot())&&[...d.querySelectorAll('#log .row:last-child .acts button')].some(b=>b.textContent==='Открыть «Мои данные»'),lastBot().slice(0,100));
+  /* staff and visitor */
+  await logout();await login('staff');w.show('mydata');await sleep(50);audit('staff · My data');
+  add('US28 staff see their own data on My data',/Help Desk Staff/.test($('md').textContent)&&/Conversations with the assistant/.test($('md').textContent),'');
+  await logout();await login('guest');w.show('mydata');await sleep(50);audit('visitor · My data');
+  add('US28 a visitor is told that nothing is saved',/nothing is saved about you/.test($('md').textContent)&&!d.querySelector('[data-mdd]'),$('md').textContent.slice(0,80));
+  w.location.hash='#bookings';await sleep(50);
+  add('US27 a visitor cannot open My bookings',$('v-bookings').hidden&&!$('bk').innerHTML,'');
+  /* languages, themes and a phone screen for the new student pages */
+  await logout();await login('24010301');
+  for(const l of ['en','kk','ru']){w.setUI(l);for(const v of ['bookings','mydata']){w.show(v);await sleep(40);
+    const raw=($('v-'+v).innerText.match(/(^|\s)(bk|md|rb)\.[a-zA-Z.]+/g)||[]);
+    const eng=l==='en'?[]:($('v-'+v).innerText.match(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Nov|Dec)/g)||[]);    /* weekday names come from i18n.js, not the browser */
+    add('Languages: student · '+v+' · '+l.toUpperCase()+' has no untranslated texts and no English weekday names',raw.length===0&&eng.length===0,raw.concat(eng).join(', '))}}
+  w.setUI('en');
+  for(const th of ['light','dark']){d.documentElement.dataset.theme=th;w.show('mydata');await sleep(40);
+    const els=[d.querySelector('.mdt td'),d.querySelector('.mdpol li'),d.querySelector('.mdwho')].filter(Boolean),low=els.map(e=>ratio(w.getComputedStyle(e).color,bgOf(e))).filter(r=>r<4.5);
+    add('Theme '+th+': My data text has contrast of at least 4.5:1',els.length===3&&low.length===0,low.map(r=>r.toFixed(1)).join(', '))}
+  d.documentElement.dataset.theme='light';F.width=390;await sleep(250);
+  for(const v of ['bookings','mydata']){w.show(v);await sleep(80);
+    const de=d.documentElement,over=de.scrollWidth-de.clientWidth,vw=de.clientWidth;
+    const out=[...d.querySelectorAll('#v-'+v+' button')].filter(b=>b.offsetParent).filter(b=>{const r=b.getBoundingClientRect();return r.width<8||r.height<8||r.right>vw+1||r.left<-1});
+    add('Phone (390 px): student · '+v+': no sideways overflow, every button visible',over<=1&&out.length===0,'overflow '+over+'px; outside: '+out.map(b=>b.textContent.trim().slice(0,20)).join(', '))}
+  F.width=1200;
+  /* ---------- US2: password reset page and self-help steps in the IT ticket ---------- */
+  w.clock=()=>new Date();await logout();await login('24010303');w.show('chat');w.newChat();
+  w.ask('I forgot my password, what do I do?');await sleep(2200);
+  const pwb=[...d.querySelectorAll('#log .acts button')].find(b=>b.textContent==='Reset password');
+  add('US2 S1 the password answer has the steps, "never type your password" and a Reset password button',!!pwb&&/Never type your password in the chat/.test($('log').textContent),'no button');
+  pwb&&pwb.click();await sleep(60);
+  add('US2 S1 Reset password opens the self-service page inside the site; it has no password field',!$('v-pwreset').hidden&&!d.querySelector('#v-pwreset input[type=password]')&&!!$('pw-id'),'');
+  audit('student · password reset page');
+  $('pw-id').value='12';$('pw-form').requestSubmit();await sleep(30);const bad=/8-digit/.test($('pw-msg').textContent);
+  $('pw-id').value='24010303';$('pw-form').requestSubmit();await sleep(30);
+  add('US2 the reset page checks the ID and says a link was sent, without telling whether the ID exists',bad&&/If this ID is registered, a reset link has been sent/.test($('pw-msg').textContent),$('pw-msg').textContent);
+  w.show('chat');w.ask('Wi-Fi does not work');await sleep(3000);
+  const u2tk0=JSON.parse(localStorage.getItem('hd-state')).tickets.length;
+  [...d.querySelectorAll('#log .row:last-child .acts button')].find(b=>b.textContent==='No').click();await sleep(1600);
+  [...d.querySelectorAll('#log .row:last-child .acts button')].find(b=>b.textContent==='Create a ticket').click();await sleep(1600);
+  $('q').value='The Wi-Fi in my room still drops every few minutes.';$('form').requestSubmit();await sleep(2200);
+  const u2tk=JSON.parse(localStorage.getItem('hd-state')).tickets[0];w.show('tickets');await sleep(60);
+  add('US2 S2 Wi-Fi steps → "No" → ticket for IT Support with the steps already tried (in the ticket list too)',JSON.parse(localStorage.getItem('hd-state')).tickets.length===u2tk0+1&&u2tk.office==='IT Support'&&u2tk.steps&&u2tk.steps.l.length===3&&/University-WiFi/.test(d.querySelector('#tk-'+u2tk.n+' .steps').textContent)&&/attached to the ticket/.test($('log').textContent),u2tk?JSON.stringify(u2tk.steps):'no ticket');
+  await logout();await login('staff');w.show('staff');d.querySelector('#s-board [data-n="'+u2tk.n+'"]').click();await sleep(60);
+  add('US2 S2 staff see the steps in the ticket drawer',/Steps already tried/.test($('s-detail').textContent)&&/University-WiFi/.test($('s-detail').textContent),$('s-detail').textContent.slice(0,300));d.querySelector('#s-detail [data-close]').click();
+  await logout();await login('guest');w.location.hash='#pwreset';await sleep(60);audit('visitor · password reset page');
+  add('US2 a visitor can open the reset page too',!$('v-pwreset').hidden,'');
+  /* ---------- US5: a course check in the interface ---------- */
+  await logout();await login('24010304');w.show('home');await sleep(60);
+  add('US5 the dashboard of 24010304 shows the Finance hold',/Finance/.test($('stats').textContent),$('stats').textContent.slice(0,120));
+  w.show('chat');w.newChat();w.ask('Can I register for INF390?');await sleep(3200);
+  add('US5 S2 the chat says the hold blocks registration and shows the Finance office with Show on map',/An active hold blocks registration/.test($('log').textContent)&&/To clear the hold, contact Finance/.test(lastBot())&&[...d.querySelectorAll('#log .row:last-child .acts button')].some(b=>b.textContent==='Show on map'),lastBot().slice(0,120));
+  audit('student · course check with a hold');
+  await logout();await login('24010302');w.show('chat');w.newChat();w.ask('Can I register for CS201 next semester?');await sleep(2200);
+  add('US5 S1 eligible, with the seats',/Yes, you can register for CS201/.test(lastBot())&&/Seats: 12 free of 40/.test(lastBot()),lastBot().slice(0,120));
+  /* ---------- US6: scholarship and payment methods in the interface ---------- */
+  w.clock=()=>new Date();await logout();await login('24010303');w.show('chat');w.newChat();w.ask('What is my financial aid status?');await sleep(2200);
+  add('US6 S1 the scholarship with the amount and the next payment date',/45\s000\s₸ per month · next payment on \d\d\.\d\d\.\d{4}/.test(lastBot()),lastBot().slice(0,160));
+  await logout();await login('24010301');w.show('chat');w.newChat();w.ask('How much do I still owe and when is it due?');await sleep(3400);
+  add('US6 S2 balance, deadline and the payment methods',/450\s000\s₸/.test($('log').textContent)&&/How to pay tuition/.test(lastBot())&&d.querySelectorAll('#log .row:last-child ol li').length===3,lastBot().slice(0,160));
+  audit('student · billing with payment methods');
+  /* ---------- US7: booking an advisor slot and the staff Advisor calendar ---------- */
+  w.clock=()=>new Date();await logout();await login('24010302');w.show('chat');w.newChat();w.ask('Book an advisor meeting');await sleep(2200);
+  const u7b=d.querySelector('#log .row:last-child .acts button'),u7s=u7b?u7b.textContent:'';u7b&&u7b.click();await sleep(1700);
+  add('US7 S1 the student picks an open slot and gets a confirmation; it is in Appointments',/Booked:/.test(lastBot())&&lastBot().includes(u7s),lastBot().slice(0,120));
+  await logout();await login('staff');w.show('advcal');await sleep(60);
+  const u7row=[...d.querySelectorAll('#ac tr')].find(r=>r.textContent.includes(u7s)&&r.textContent.includes('Imangali'));
+  add('US7 S1 the booking appears on the advisor calendar of staff (Ayaulym), and the slots of other students are shown as taken',!!u7row&&/Dana/.test($('ac').textContent)&&/Timur/.test($('ac').textContent),u7s);
+  audit('staff · advisor calendar');
+  /* ---------- US9: weekly schedule with Show on map, exams ---------- */
+  w.clock=()=>new Date(2026,10,25,12,0);await logout();await login('24010301');w.show('chat');w.newChat();w.ask('What classes do I have tomorrow?');await sleep(2200);
+  add('US9 S1 tomorrow\'s classes with time, room and teacher',/09:00–10:50 · INF320 Computer Networks · E104/.test(lastBot())&&/Madina Kairatova, PhD/.test(lastBot()),lastBot().slice(0,160));
+  audit('student · class schedule');
+  [...d.querySelectorAll('#log .row:last-child .acts button')].find(b=>/E104/.test(b.textContent)).click();await sleep(80);
+  add('US9 Show on map opens the room on the campus map',!$('v-campus').hidden&&/E104/.test($('cm-panel').textContent),$('cm-panel').textContent.slice(0,60));
+  w.show('chat');w.ask('When is my final exam in INF451?');await sleep(2200);
+  add('US9 S2 the INF451 exam is not published yet, with where and when it will be',/not published yet/.test(lastBot())&&/04\.12\.2026/.test(lastBot()),lastBot().slice(0,120));
+  w.clock=()=>new Date();
+  /* ---------- US12: a document request from the chat, staff Document requests, the ready notification ---------- */
+  w.clock=()=>new Date();await logout();await login('24010303');w.show('chat');w.newChat();
+  w.ask('I need an enrollment certificate for the military office');await sleep(2200);
+  [...d.querySelectorAll('#log .row:last-child .acts button')].find(b=>b.textContent==='Confirm').click();await sleep(1700);
+  const u12n=(lastBot().match(/DR-(\d{4})/)||[])[1];
+  add('US12 S1 the request is sent with a number and the ready date',!!u12n&&/Ready on: .+\(in 3 working days\)/.test(lastBot()),lastBot().slice(0,140));
+  await logout();await login('staff');w.show('docs');await sleep(60);
+  add('US12 staff see the request in Document requests',new RegExp('DR-'+u12n).test($('dr-list').textContent)&&/military office/.test($('dr-list').textContent),'');
+  audit('staff · document requests');
+  const u12s=d.querySelector('[data-dr="'+u12n+'"]');u12s.value='ready';u12s.dispatchEvent(new Event('change',{bubbles:true}));await sleep(60);
+  await logout();await login('24010303');await sleep(60);
+  add('US12 S2 the student gets the ready notification with where to pick it up',new RegExp('DR-'+u12n+'\\) is ready: pick it up at the Registrar, room D205').test($('bell-list').textContent),$('bell-list').textContent.slice(0,140));
+  $('bell').click();await sleep(30);[...d.querySelectorAll('#bell-list .note')].find(b=>/DR-/.test(b.textContent)).click();await sleep(2600);
+  add('US12 S2 "is it ready?" → ready, with the Registrar room and hours',/is ready for pickup at the Registrar/.test(lastBot())&&/D205/.test(lastBot())&&/Hours: Mon–Fri 9:00–17:00/.test(lastBot()),lastBot().slice(0,140));
+  /* ---------- new pages of US2, US7, US12: three languages and a phone screen ---------- */
+  await logout();await login('staff');
+  for(const l of ['en','kk','ru']){w.setUI(l);for(const v of ['docs','advcal','pwreset']){w.show(v);await sleep(40);
+    const raw=($('v-'+v).innerText.match(/(^|\s)(dr|ac|pw|nav)\.[a-zA-Z.]+/g)||[]),eng=l==='en'?[]:($('v-'+v).innerText.match(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/g)||[]);
+    add('Languages: staff · '+v+' · '+l.toUpperCase()+' has no untranslated texts and no English weekday names',raw.length===0&&eng.length===0,raw.concat(eng).join(', '))}}
+  w.setUI('en');F.width=390;await sleep(250);
+  for(const v of ['docs','advcal','pwreset']){w.show(v);await sleep(80);
+    const de=d.documentElement,over=de.scrollWidth-de.clientWidth,vw=de.clientWidth;
+    const out=[...d.querySelectorAll('#v-'+v+' button,#v-'+v+' select')].filter(b=>b.offsetParent).filter(b=>{const r=b.getBoundingClientRect();return r.width<8||r.height<8||r.right>vw+1||r.left<-1});
+    add('Phone (390 px): '+v+': no sideways overflow, every control visible',over<=1&&out.length===0,'overflow '+over+'px; outside: '+out.map(b=>b.textContent.trim().slice(0,20)).join(', '))}
+  F.width=1200;await sleep(100);
+  /* ---------- redesign: header "HelpDesk | Chat", collapsible sidebar, phone overlay, language menu, greeting, home tabs ---------- */
+  const vis=el=>!!el&&!!el.offsetParent&&w.getComputedStyle(el).visibility!=='hidden';
+  const navTexts=()=>[...d.querySelectorAll('#tabs .ni')].filter(vis).map(b=>b.querySelector('span').textContent);
+  const heads=()=>[...d.querySelectorAll('#tabs .nh')].map(h=>h.textContent);
+  const key=(k,el)=>(el||d).dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true}));
+  w.setUI('en');d.documentElement.dataset.theme='light';await logout();await login('24010302');
+  add('Sidebar · student: Home, Chat, History | My requests: My tickets, Appointments, My bookings | Campus: Campus map, FAQ | About',
+    navTexts().join()==='Home,Chat,History,My tickets,Appointments,My bookings,Campus map,FAQ,About'&&heads().join()==='My requests,Campus',navTexts().join()+' / '+heads().join());
+  add('Sidebar · group headings are small grey capitals',w.getComputedStyle(d.querySelector('#tabs .nh')).textTransform==='uppercase'&&parseFloat(w.getComputedStyle(d.querySelector('#tabs .nh')).fontSize)<=13,'');
+  add('Sidebar · the student note is at the bottom of the panel',/student project, INF451/.test(d.querySelector('.side-note').textContent),'');
+  w.show('tickets');await sleep(40);
+  const cur=$('nav-tickets'),cs2=w.getComputedStyle(cur),bar=w.getComputedStyle(cur,'::before');
+  add('Sidebar · current item: #EEF4FF background, blue text, blue bar on the left, aria-current="page"',cur.getAttribute('aria-current')==='page'&&cs2.backgroundColor==='rgb(238, 244, 255)'&&cs2.color==='rgb(0, 86, 210)'&&bar.backgroundColor==='rgb(0, 86, 210)'&&d.querySelectorAll('#tabs [aria-current]').length===1,cs2.backgroundColor+' '+cs2.color);
+  /* header */
+  const hdrBtns=[...d.querySelectorAll('.bar button,.bar a')].filter(b=>vis(b)&&!b.closest('.pop')).map(b=>b.id||b.className);
+  add('Header · only the toggle, "HelpDesk | Chat" and icons (bell, language, theme, profile)',hdrBtns.join()==='menu-btn,brand,brand-chat,bell,lang-btn,icon-btn theme-btn no-phone,user-btn'&&d.querySelector('.bar').getBoundingClientRect().height===64,hdrBtns.join()+' h='+d.querySelector('.bar').getBoundingClientRect().height);
+  const icons=['menu-btn','bell','lang-btn','user-btn'].map($).concat([d.querySelector('.tools .theme-btn')]);
+  add('Header · every icon has an aria-label and a tooltip, and no visible text',icons.every(b=>b.getAttribute('aria-label')&&b.title&&!b.innerText.trim().replace(/^(\d+|\S)$/,'')),icons.filter(b=>!b.getAttribute('aria-label')||!b.title).map(b=>b.id).join());
+  const crumb=()=>{const a=$('brand'),c=$('brand-chat'),A=w.getComputedStyle(a),C=w.getComputedStyle(c);return{a:A.color,c:C.color,aw:A.fontWeight,cw:C.fontWeight,fa:A.fontSize,fc:C.fontSize,cur:a.getAttribute('aria-current')+'/'+c.getAttribute('aria-current'),x:c.getBoundingClientRect().left,r:c.getBoundingClientRect().right}};
+  w.show('home');await sleep(40);const h1=crumb();w.show('chat');await sleep(40);const h2=crumb();w.show('faq');await sleep(40);const h3=crumb();
+  add('Header · on Home "HelpDesk" is blue and bold, "Chat" grey and regular; aria-current on HelpDesk',h1.a==='rgb(0, 86, 210)'&&+h1.aw>=700&&h1.c==='rgb(95, 99, 104)'&&+h1.cw<600&&h1.cur==='page/null',JSON.stringify(h1));
+  add('Header · in the chat "Chat" is blue and bold, "HelpDesk" grey; aria-current on Chat',h2.c==='rgb(0, 86, 210)'&&+h2.cw>=700&&h2.a==='rgb(95, 99, 104)'&&h2.cur==='null/page',JSON.stringify(h2));
+  add('Header · on other pages (FAQ) "HelpDesk" is the blue part',h3.a==='rgb(0, 86, 210)'&&h3.cur==='page/null','');
+  add('Header · both parts have the same font size and nothing moves when switching',h1.fa===h1.fc&&h2.fa===h2.fc&&h1.x===h2.x&&h1.r===h2.r,h1.fa+'/'+h1.fc+' x '+h1.x+'→'+h2.x+' r '+h1.r+'→'+h2.r);
+  $('brand').click();await sleep(40);const toHome=!$('v-home').hidden;$('brand-chat').click();await sleep(40);
+  add('Header · "HelpDesk" opens Home and "Chat" opens the chat',toHome&&!$('v-chat').hidden,'');
+  /* desktop: the toggle hides and shows the sidebar, remembered */
+  const mainW=()=>d.querySelector('main').getBoundingClientRect().width;
+  const wOpen=mainW();$('menu-btn').click();await sleep(400);settle();
+  add('Desktop · ☰ hides the sidebar completely: content takes the full width, aria-expanded="false", remembered',d.body.classList.contains('side-off')&&!vis($('side'))&&Math.abs(mainW()-d.documentElement.clientWidth)<2&&mainW()>wOpen&&$('menu-btn').getAttribute('aria-expanded')==='false'&&localStorage.getItem('hd-side')==='0',mainW()+' / '+wOpen);
+  add('Desktop · items of the hidden sidebar cannot be reached with Tab',w.getComputedStyle($('nav-home')).visibility==='hidden','');
+  await load();await sleep(300);
+  add('Desktop · after a reload the sidebar stays hidden',d.body.classList.contains('side-off')&&$('menu-btn').getAttribute('aria-expanded')==='false','');
+  $('menu-btn').click();await sleep(400);settle();
+  add('Desktop · ☰ shows the sidebar again',!d.body.classList.contains('side-off')&&vis($('side'))&&$('menu-btn').getAttribute('aria-expanded')==='true'&&localStorage.getItem('hd-side')==='1','');
+  add('Sidebar · the slide respects prefers-reduced-motion (the style sheet turns transitions off)',[...d.styleSheets].some(s=>{try{return[...s.cssRules].some(r=>r.media&&/prefers-reduced-motion/.test(r.media.mediaText)&&/transition:\s*none/.test(r.cssText))}catch(_){return false}}),'');
+  /* language menu */
+  $('lang-btn').click();await sleep(40);
+  const lm=!$('lang-menu').hidden&&$('lang-btn').getAttribute('aria-expanded')==='true'&&d.activeElement.closest('#lang-menu');
+  key('Escape');await sleep(30);
+  add('Language · the globe opens EN / ҚАЗ / РУС; Esc closes it and returns focus to the globe',!!lm&&$('lang-menu').hidden&&d.activeElement===$('lang-btn'),'');
+  $('lang-btn').click();await sleep(30);$('lang-menu').querySelector('[data-lang="kk"]').click();await sleep(80);
+  add('Language · choosing ҚАЗ switches the interface and closes the menu',d.documentElement.lang==='kk'&&$('lang-menu').hidden&&$('brand-chat').querySelector('.crv').textContent==='Чат'&&navTexts()[0]==='Басты бет',navTexts().slice(0,2).join());
+  for(const l of ['en','kk','ru']){w.setUI(l);for(const r of ['24010302','staff','guest']){await logout();await login(r);
+    const raw=(d.querySelector('.app').innerText.match(/(^|\s)(nav|grp|side|home|menu)\.[a-zA-Z.]+/g)||[]);
+    add('Languages: header and sidebar · '+r+' · '+l.toUpperCase()+' have no untranslated texts',raw.length===0,raw.join())}}
+  w.setUI('en');
+  /* staff and visitor sidebars, profile menu */
+  await logout();await login('staff');
+  add('Sidebar · staff: Ticket board, Live chats, Review queue, Analytics | Content | Services | Test assistant, History, Campus map, FAQ, About',
+    navTexts().join()==='Ticket board,Live chats,Review queue,Analytics,Knowledge base,Reply templates,Announcements,Housing requests,Lost & Found,Document requests,Advisor calendar,Attendance (demo),Test assistant,History,Campus map,FAQ,About'&&heads().join()==='Content,Services',navTexts().join());
+  add('Sidebar · counters are small pills at the right of an item; zero is not shown',vis(d.querySelector('#c-s'))&&d.querySelector('#c-s').getBoundingClientRect().right>$('nav-staff').getBoundingClientRect().right-40&&(+$('c-l').textContent>0||!vis($('c-l'))),'');
+  $('nav-history').click();await sleep(40);
+  add('Sidebar · staff History opens their own Test assistant conversations',!$('v-history').hidden&&$('nav-history').getAttribute('aria-current')==='page'&&!$('hi-q').hidden,'');
+  $('user-btn').click();await sleep(30);
+  const um=[...$('user-menu').querySelectorAll('button')].filter(vis).map(b=>b.innerText.trim());
+  add('Profile · staff: name and role, My data, Large text, High contrast, Reset demo, Log out',/Help Desk Staff/.test($('mn-name').textContent)&&/Staff/.test($('mn-sub').textContent)&&um.join()==='My data,Large text,High contrast,Reset demo,Log out',um.join());
+  key('Escape');await sleep(30);
+  await logout();await login('guest');
+  add('Sidebar · visitor: Chat, Campus map, FAQ, About',navTexts().join()==='Chat,Campus map,FAQ,About'&&heads().length===0,navTexts().join());
+  await logout();await login('24010302');$('user-btn').click();await sleep(30);
+  const um2=[...$('user-menu').querySelectorAll('button')].filter(vis).map(b=>b.innerText.trim());
+  add('Profile · student: name, role and the menu, no Reset demo',/Imangali/.test($('mn-name').textContent)&&/Student/.test($('mn-sub').textContent)&&!um2.includes('Reset demo')&&um2.includes('Large text')&&um2.includes('Log out'),um2.join());
+  key('Escape');await sleep(30);
+  /* greeting and home tabs */
+  const greet=async(hh,l)=>{w.clock=()=>new Date(2026,10,25,hh,0);w.setUI(l||'en');w.show('home');await sleep(40);return $('hello').textContent};
+  const gr1=await greet(9),gr2=await greet(14),gr3=await greet(21),gr4=await greet(9,'ru'),gr5=await greet(14,'kk');w.clock=()=>new Date();w.setUI('en');
+  add('Home · greeting by the time of day in three languages',gr1==='Good morning, Imangali'&&gr2==='Good afternoon, Imangali'&&gr3==='Good evening, Imangali'&&gr4==='Доброе утро, Imangali'&&gr5==='Қайырлы күн, Imangali',[gr1,gr2,gr3,gr4,gr5].join(' | '));
+  add('Home · a large round avatar with a letter, the program, ID and a My data link',$('home-av').textContent==='I'&&$('home-av').getBoundingClientRect().width>=64&&/ID 24010302/.test($('home-sub').textContent)&&!!d.querySelector('.hero [data-goto="mydata"]'),'');
+  $('ht-dl').click();await sleep(30);
+  const t1=!$('hp-dl').hidden&&$('hp-ov').hidden&&$('ht-dl').getAttribute('aria-selected')==='true'&&d.querySelectorAll('#deadlines-all li').length>0;
+  $('ht-dl').focus();key('ArrowRight',$('ht-dl'));await sleep(30);
+  add('Home · tabs Overview / Deadlines / My requests switch panels; arrow keys move between them',t1&&!$('hp-req').hidden&&d.activeElement===$('ht-req'),'');
+  const tb=w.getComputedStyle($('ht-req'));
+  add('Home · the current tab is text with a black bar under it',tb.borderBottomColor==='rgb(31, 31, 31)'&&tb.backgroundColor==='rgba(0, 0, 0, 0)',tb.borderBottomColor);
+  $('ht-ov').click();await sleep(30);
+  const ht=d.querySelector('.htabs'),hs=w.getComputedStyle(ht);
+  add('Home · the tab strip has no scrollbar (no vertical overflow, scrollbar hidden)',hs.overflowY==='hidden'&&hs.scrollbarWidth==='none'&&ht.scrollHeight<=ht.clientHeight&&ht.offsetHeight-ht.clientHeight===0,hs.overflowY+' '+hs.scrollbarWidth+' '+ht.scrollHeight+'/'+ht.clientHeight);
+  /* registration dates are counted from today: open now, closes in 5 days */
+  const dIn=k=>{const x=new Date();x.setDate(x.getDate()+k);return String(x.getDate()).padStart(2,'0')+'.'+String(x.getMonth()+1).padStart(2,'0')+'.'+x.getFullYear()};
+  const close5=dIn(5),open2=dIn(-2);
+  add('Dates · the announcement says registration is open until today + 5 days',$('ban-home').textContent.includes('open until '+close5),$('ban-home').textContent.slice(0,120));
+  add('Dates · "Registration hold: None" says registration is open now, until the same date',$('stats').textContent.includes('Registration is open until '+close5),$('stats').textContent.slice(0,200));
+  add('Dates · deadlines list "Course registration closes" on that day, window from 2 days ago',/Course registration closes/.test($('deadlines').textContent)&&$('deadlines').textContent.includes(open2.slice(0,5)+'–'+close5)&&([...$('deadlines').querySelectorAll('li')].find(li=>/Course registration closes/.test(li.textContent))||{querySelector:()=>({})}).querySelector('.dd b').textContent===String(+close5.slice(0,2)),$('deadlines').textContent.slice(0,160));
+  w.show('faq');$('faq-q').value='Spring 2027';$('faq-q').dispatchEvent(new Event('input'));await sleep(40);
+  add('Dates · the FAQ answer gives the same registration window',$('faq-list').textContent.includes(open2.slice(0,5)+'–'+close5),$('faq-list').textContent.slice(0,160));
+  $('faq-q').value='';$('faq-q').dispatchEvent(new Event('input'));w.show('home');await sleep(30);
+  add('Home · Ask Help Desk: a round field with a microphone, a blue send button and suggestion chips',w.getComputedStyle(d.querySelector('#ask-form .pill')).borderRadius.startsWith('999')&&!!$('ask-mic').getAttribute('aria-label')&&d.querySelectorAll('#ask-form .qchip').length===5,'');
+  /* colours: blue everywhere, no orange */
+  const blue=w.getComputedStyle(d.querySelector('#ask-form .send')).backgroundColor;d.documentElement.dataset.theme='dark';await sleep(40);
+  const blueD=w.getComputedStyle(d.querySelector('#ask-form .send')).backgroundColor;
+  add('Colours · buttons are blue #0056D2 (dark theme #4D8EFF), no orange accent',blue==='rgb(0, 86, 210)'&&blueD==='rgb(77, 142, 255)'&&!/242, 107, 33|255, 138, 61/.test(d.documentElement.outerHTML+[...d.styleSheets].map(s=>{try{return[...s.cssRules].map(r=>r.cssText).join('')}catch(_){return''}}).join('')),blue+' / '+blueD);
+  w.show('chat');w.ask('Where is the library?');await sleep(2600);
+  const dk=[$('nav-chat'),$('nav-home'),$('brand'),$('brand-chat'),d.querySelector('#log .row:not(.me) .bub'),d.querySelector('#log .row.me .bub'),d.querySelector('.nh')].map(e=>ratio(w.getComputedStyle(e).color,bgOf(e)));
+  add('Dark theme · sidebar, header and chat text have contrast of at least 4.5:1',dk.every(r=>r>=4.5),dk.map(r=>r.toFixed(1)).join(', '));
+  d.documentElement.dataset.theme='light';
+  const bot=d.querySelector('#log .row:not(.me) .bub'),me=d.querySelector('#log .row.me .bub');
+  add('Chat · user messages blue on the right, bot messages #F3F4F6 on the left with an "HD" avatar',w.getComputedStyle(me).backgroundColor==='rgb(0, 86, 210)'&&w.getComputedStyle(bot).backgroundColor==='rgb(243, 244, 246)'&&me.getBoundingClientRect().right>bot.getBoundingClientRect().right&&bot.parentElement.querySelector('.av').textContent==='HD','');
+  add('Dates · the chat registration check gives the same window and says registration is open now',(w.ask('Can I register for my courses?'),await sleep(2600),/Registration is open now/.test(lastBot())&&lastBot().includes(open2.slice(0,5)+'–'+close5)),lastBot().slice(0,200));
+  const qs=w.getComputedStyle($('quick')),qb=[...$('quick').children].map(b=>b.getBoundingClientRect().top);
+  add('Chat · the suggestions above the field wrap onto a second line instead of a sideways scrollbar',qs.flexWrap==='wrap'&&$('quick').scrollWidth<=$('quick').clientWidth&&new Set(qb).size>=2&&new Set(qb).size<=2,qs.flexWrap+' rows '+new Set(qb).size);
+  add('Chat · the conversation is centred and at most ~860 px wide',d.querySelector('.chatwrap').getBoundingClientRect().width<=860,'');
+  /* phone: hidden by default, slides over the page, closes on a click outside, Esc and after choosing a section */
+  F.width=390;await sleep(300);await load();await sleep(300);
+  add('Phone · the sidebar is hidden by default, the toggle says aria-expanded="false"; language and theme are not in the header',!vis($('side'))&&$('menu-btn').getAttribute('aria-expanded')==='false'&&!vis($('lang-btn'))&&!vis(d.querySelector('.tools .theme-btn')),'');
+  const over=d.documentElement.scrollWidth-d.documentElement.clientWidth;
+  add('Phone · the header fits in one row without sideways scrolling',over<=1&&d.querySelector('.bar').getBoundingClientRect().height===64&&$('user-btn').getBoundingClientRect().right<=390,'overflow '+over);
+  $('menu-btn').click();await sleep(700);settle();
+  const sb=$('side').getBoundingClientRect(),inPanel=!!(d.activeElement&&d.activeElement.closest('#side'));
+  add('Phone · ☰ slides the sidebar over the page with a dimmed background; focus moves into the panel',vis($('side'))&&vis($('side-scrim'))&&Math.abs(sb.left)<1&&w.getComputedStyle($('side')).position==='absolute'&&inPanel,
+    'side '+vis($('side'))+' scrim '+vis($('side-scrim'))+' left '+sb.left+' pos '+w.getComputedStyle($('side')).position+' focus '+(d.activeElement&&d.activeElement.id));
+  add('Phone · language and theme are at the bottom of the panel',vis(d.querySelector('.side-ph .langsw'))&&vis(d.querySelector('.side-ph .theme-btn'))&&d.querySelector('.side-ph').getBoundingClientRect().top>$('nav-about').getBoundingClientRect().bottom,'');
+  audit('phone · open sidebar');
+  $('side-scrim').click();await sleep(50);
+  add('Phone · a click outside the panel closes it',!vis($('side'))&&$('menu-btn').getAttribute('aria-expanded')==='false','');
+  $('menu-btn').click();await sleep(100);key('Escape');await sleep(50);
+  add('Phone · Esc closes the panel and returns focus to ☰',!vis($('side'))&&d.activeElement===$('menu-btn'),'');
+  $('menu-btn').click();await sleep(100);$('nav-faq').click();await sleep(60);
+  add('Phone · choosing a section opens it and closes the panel',!$('v-faq').hidden&&!vis($('side')),'');
+  w.show('chat');await sleep(60);const qp=w.getComputedStyle($('quick'));
+  add('Phone · suggestions scroll sideways in one row without a visible scrollbar',qp.flexWrap==='nowrap'&&qp.overflowX==='auto'&&qp.scrollbarWidth==='none'&&$('quick').scrollWidth>$('quick').clientWidth,qp.flexWrap+' '+qp.overflowX+' '+qp.scrollbarWidth);
+  await logout();await login('guest');
+  add('Phone · visitor sidebar has no History',!$('tabs').contains($('nav-history')),'');
+  await logout();await login('24010302');
+  F.width=1200;await sleep(250);
+  add('Back on a wide screen the sidebar is docked again',vis($('side'))&&w.getComputedStyle($('side')).position!=='absolute','');
+  /* ---------- campus map: four two-storey barrels A1/A2 … D1/D2 in a zigzag ---------- */
+  await logout();await login('24010302');
+  const barrelChecks=async label=>{w.show('campus');w.openMap();await sleep(80);
+    const pills=['A','B','C','D'].map(b=>d.querySelector('#cm-svg [data-br="'+b+'"]'));
+    if(pills.some(p=>!p))return add('Map · '+label+': four barrel pills',false,'missing');
+    const R=pills.map(p=>p.querySelector('rect').getBBox()),T=pills.map(p=>p.querySelector('text'));
+    const round=R.every(r=>r.width===r.height&&+pills[0].querySelector('rect').getAttribute('rx')===r.width/2),zig=round&&R[0].x===R[2].x&&R[1].x===R[3].x&&R[1].x-R[0].x>40&&R[1].y-R[0].y===R[2].y-R[1].y&&R[2].y-R[1].y===R[3].y-R[2].y&&R[1].y>R[0].y;
+    const labels=T.map(t=>t.textContent).join()==='A1/A2,B1/B2,C1/C2,D1/D2';
+    const fits=T.every((t,i)=>{const b=t.getBBox();return b.x>=R[i].x+4&&b.x+b.width<=R[i].x+R[i].width-4});   /* the label is not cut off */
+    const others=[...d.querySelectorAll('#cm-svg .plc,#cm-svg .bld,#cm-svg .orm,#cm-svg .wing')].map(g=>g.getBBox());
+    const clear=R.every(r=>others.every(o=>r.x+r.width<=o.x||o.x+o.width<=r.x||r.y+r.height<=o.y||o.y+o.height<=r.y));
+    add('Map · '+label+': 4 round barrels "A1/A2" … "D1/D2" in a zigzag (A, C left; B, D right; equal steps), labels not cut off, nothing overlapped',labels&&zig&&fits&&clear&&!d.querySelector('#cm-svg [data-r="A1"]'),
+      'labels '+labels+' zig '+zig+' fits '+fits+' clear '+clear);
+    const tip=pills[0].querySelector('title').textContent;return tip};
+  const tipEn=await barrelChecks('light');
+  add('Map · hover and screen reader text: "Barrel A · A1 — 1st floor, A2 — 2nd floor"',tipEn==='Barrel A · A1 — 1st floor, A2 — 2nd floor'&&d.querySelector('#cm-svg [data-br="A"]').getAttribute('aria-label')===tipEn,tipEn);
+  w.setUI('kk');await sleep(30);const tipKk=d.querySelector('#cm-svg [data-br="B"] title').textContent;w.setUI('ru');await sleep(30);const tipRu=d.querySelector('#cm-svg [data-br="D"] title').textContent;w.setUI('en');
+  add('Map · the barrel tooltip in Kazakh and Russian',tipKk==='B бөшкесі · B1 — 1-қабат, B2 — 2-қабат'&&tipRu==='Бочка D · D1 — 1-й этаж, D2 — 2-й этаж',tipKk+' | '+tipRu);
+  d.querySelector('#cm-svg [data-br="C"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));await sleep(40);
+  add('Map · a click on a barrel opens its card with both floors',/Barrel C/.test($('cm-panel').textContent)&&/C1 — 1st floor, C2 — 2nd floor/.test($('cm-panel').textContent)&&$('cm-panel').querySelectorAll('[data-r="C1"],[data-r="C2"]').length===2&&d.querySelector('#cm-svg [data-br="C"]').classList.contains('sel'),$('cm-panel').textContent.slice(0,80));
+  w.show('chat');w.ask('где D2');await sleep(2400);
+  [...d.querySelectorAll('#log .row:last-child .acts button')].find(b=>b.textContent==='Показать на карте').click();await sleep(80);
+  add('Map · bot "где D2" → "Бочка D, 2-й этаж"; Show on map highlights barrel D',/D2 — Бочка D, 2-й этаж/.test(lastBot())&&!$('v-campus').hidden&&d.querySelector('#cm-svg [data-br="D"]').classList.contains('sel')&&/D2/.test($('cm-panel').textContent),lastBot().slice(0,80));
+  d.documentElement.dataset.theme='dark';await barrelChecks('dark');
+  const bt=d.querySelector('#cm-svg [data-br="A"] text'),bf=d.querySelector('#cm-svg [data-br="A"] rect');
+  add('Map · dark theme: barrel label contrast at least 4.5:1',ratio(w.getComputedStyle(bt).fill,w.getComputedStyle(bf).fill)>=4.5,ratio(w.getComputedStyle(bt).fill,w.getComputedStyle(bf).fill).toFixed(1));
+  d.documentElement.dataset.theme='light';
+  F.width=390;await sleep(300);await barrelChecks('phone (390 px)');F.width=1200;await sleep(200);
+  restore();show()}
+function show(){const n=rows.filter(r=>r.ok).length;
+  document.getElementById('out').innerHTML='<span id="sum">Interface and accessibility: '+n+' / '+rows.length+' ('+Math.round(100*n/rows.length)+'%)</span>';
+  const t=document.createElement('table');t.innerHTML='<thead><tr><th>#</th><th>Check</th><th>Result</th><th>Details</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(r.ok?'':'fail')+'"><td>'+(i+1)+'</td><td>'+r.name.replace(/</g,'&lt;')+'</td><td class="'+(r.ok?'ok':'bad')+'">'+(r.ok?'✓':'✗')+'</td><td>'+r.detail.replace(/</g,'&lt;').slice(0,200)+'</td></tr>').join('')+'</tbody>';
+  document.getElementById('out').after(t)}
+window.addEventListener('error',e=>{document.getElementById('out').textContent='Error: '+e.message;restore()});
+run().catch(e=>{document.getElementById('out').textContent='Error: '+e.message+' · '+(e.stack||'').split('\n')[1];restore()});
+</script>
+</body>
+</html>

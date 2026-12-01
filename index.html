@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HelpDesk | Chat</title>
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="images/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <meta name="theme-color" content="#0056D2">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('hd-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}
+  try{var a=JSON.parse(localStorage.getItem('hd-a11y')||'{}');document.documentElement.classList.toggle('a11y-large',!!a.large);document.documentElement.classList.toggle('a11y-contrast',!!a.contrast)}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-out">
+<a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+  <!-- sidebar and header icons (24×24, stroked) -->
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4.5v3.8h3.8"/><path d="M12 8v4.5l3 2"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V14a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="1.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+  <symbol id="i-door" viewBox="0 0 24 24"><path d="M6 20V4.5h12V20M3.5 20h17"/><circle cx="14.5" cy="12.5" r=".8"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 5 3.5 7v12L9 17l6 2 5.5-2V5L15 7z"/><path d="M9 5v12M15 7v12"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1.1.9-1.1 1.7"/><circle cx="12" cy="16.8" r=".6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M9.2 4.5v15M14.8 4.5v15"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24"><path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h9a1.5 1.5 0 0 1 1.5 1.5V12A1.5 1.5 0 0 1 14 13.5H8l-3.5 3v-3H5"/><path d="M18 9h1a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 1-1.5 1.5h-.5v2.5L15 17.5h-4.5A1.5 1.5 0 0 1 9 16v-.5"/></symbol>
+  <symbol id="i-review" viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="m9 13 2 2 4-4.5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16.5V11M12 16.5V6.5M17 16.5v-8"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v14H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/></symbol>
+  <symbol id="i-tpl" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M8 9h8M8 12.5h8M8 16h5"/></symbol>
+  <symbol id="i-mega" viewBox="0 0 24 24"><path d="M4 10v4h3l7 4V6L7 10z"/><path d="M17.5 9.5a3.5 3.5 0 0 1 0 5M8 14l1 5"/></symbol>
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11z"/><path d="M9 20v-5h6v5M9 11h.01M15 11h.01"/></symbol>
+  <symbol id="i-lost" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M10.5 8v3M10.5 13.2v.1"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6.5 3.5H14l4 4v13H6.5z"/><path d="M13.5 3.5v4.5H18M9 13h6M9 16.5h6"/></symbol>
+  <symbol id="i-advisor" viewBox="0 0 24 24"><circle cx="9.5" cy="8.5" r="3.5"/><path d="M3.5 19.5c.7-3.5 3-5.3 6-5.3s5.3 1.8 6 5.3"/><path d="M16 4.5h4.5V9M20.5 4.5 16.5 8.5" /></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="m8 12.5 2.8 2.8L16.5 9"/></symbol>
+  <symbol id="i-test" viewBox="0 0 24 24"><path d="M9 3.5h6M10 3.5v5.5L4.8 18.2A1.5 1.5 0 0 0 6.1 20.5h11.8a1.5 1.5 0 0 0 1.3-2.3L14 9V3.5"/><path d="M7.5 14.5h9"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12h14M12.5 6l6 6-6 6"/></symbol>
+</svg>
+
+<!-- sign-in screen: always in English; language, Large text and High contrast are in the header after signing in -->
+<div class="login" id="login">
+  <div class="login-art">
+    <img class="login-photo" src="images/sdu-campus.jpg" alt="" aria-hidden="true" decoding="async">
+    <div class="login-brand"><b>HelpDesk</b><span class="sep" aria-hidden="true">|</span><span>Chat</span></div>
+    <div class="art-body">
+      <h1 data-i18n="login.h1">Answers from the university, in your language.</h1>
+      <ul class="facts">
+        <li><b data-i18n="login.f1">3 languages</b><span data-i18n="login.f1s">English, Қазақша and Русский</span></li>
+        <li><b data-i18n="login.f2">One place</b><span data-i18n="login.f2s">for tickets, room bookings and document requests</span></li>
+        <li><b data-i18n="login.f3">Live chat with staff</b><span data-i18n="login.f3s">when the assistant cannot help</span></li>
+      </ul>
+    </div>
+    <p class="art-note" data-i18n="login.artnote">Student project prototype. Not an official SDU service. Photo: SDU University</p>
+  </div>
+  <div class="login-side">
+    <button type="button" class="icon-btn theme-btn" data-i18n-aria="theme" aria-label="Switch theme">
+      <svg class="i i-sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><svg class="i i-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-moon"/></svg>
+    </button>
+    <form class="login-card" id="login-form">
+      <h2 data-i18n="login.title">Sign in</h2>
+      <label class="fld"><span data-i18n="login.id">Student ID</span><input id="l-name" name="login" autocomplete="username" inputmode="text" required></label>
+      <label class="fld"><span data-i18n="login.pass">Password</span><input id="l-pass" name="password" type="password" autocomplete="current-password" required></label>
+      <p class="err" id="login-err" role="alert" hidden></p>
+      <button type="submit" class="primary" data-i18n="login.submit">Sign in</button>
+      <div class="orline"><span data-i18n="login.or">or</span></div>
+      <button type="button" class="ghost2 guestbtn" id="guest-btn" data-i18n="login.guest">Continue as visitor</button>
+      <p class="demo-note guest-note" data-i18n="login.guest.s">General questions, FAQ and the campus map without signing in. Your ratings are saved anonymously.</p>
+    </form>
+    <footer class="foot" data-i18n="foot">Help Desk — student project for INF451 · Team: Zhanibek, Kamshat, Imangali, Kenan</footer>
+  </div>
+</div>
+
+<div class="app">
+  <!-- header: one 64px row. Left: sidebar toggle and "HelpDesk | Chat"; right: icon buttons only -->
+  <header class="bar">
+    <button type="button" class="icon-btn" id="menu-btn" data-i18n-aria="side.toggle" aria-label="Show or hide the menu" aria-expanded="true" aria-controls="side">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="crumb">
+      <a class="cr" id="brand" href="#home"><span class="crv">HelpDesk</span><span class="crb" aria-hidden="true">HelpDesk</span></a><span class="sep" aria-hidden="true">|</span><a class="cr" id="brand-chat" href="#chat"><span class="crv" data-i18n="nav.chat">Chat</span><span class="crb" aria-hidden="true" data-i18n="nav.chat">Chat</span></a>
+    </div>
+    <div class="tools">
+      <div class="bellwrap only-student">
+        <button type="button" class="icon-btn" id="bell" data-i18n-aria="bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="bell-pop">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
+          <span class="badge" id="bell-n" hidden>0</span>
+        </button>
+        <div class="pop bellpop" id="bell-pop" hidden><div id="bell-list"></div></div>
+      </div>
+      <div class="langwrap no-phone">
+        <button type="button" class="icon-btn" id="lang-btn" data-i18n-aria="menu.lang" aria-label="Interface language" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg>
+        </button>
+        <div class="pop langpop" id="lang-menu" hidden>
+          <button type="button" class="mi" data-lang="en"><b>EN</b><span>English</span></button>
+          <button type="button" class="mi" data-lang="kk"><b>ҚАЗ</b><span>Қазақша</span></button>
+          <button type="button" class="mi" data-lang="ru"><b>РУС</b><span>Русский</span></button>
+        </div>
+      </div>
+      <button type="button" class="icon-btn theme-btn no-phone" data-i18n-aria="theme" aria-label="Switch theme">
+        <svg class="i i-sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><svg class="i i-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-moon"/></svg>
+      </button>
+      <div class="usermenu">
+        <button type="button" class="userbtn" id="user-btn" data-i18n-aria="menu.user" aria-label="User menu" aria-haspopup="true" aria-expanded="false" aria-controls="user-menu">
+          <span class="av" id="who-av" aria-hidden="true"></span>
+        </button>
+        <div class="pop" id="user-menu" hidden>
+          <div class="pwho"><span class="av" id="mn-av" aria-hidden="true"></span><span class="pwt"><b id="mn-name"></b><span id="mn-sub"></span></span></div>
+          <button type="button" class="mi" id="menu-mydata" data-i18n="md.menu">My data</button>
+          <button type="button" class="mi axm" data-ax="large" aria-pressed="false"><span data-i18n="ax.large">Large text</span><span class="tgl" aria-hidden="true"></span></button>
+          <button type="button" class="mi axm" data-ax="contrast" aria-pressed="false"><span data-i18n="ax.contrast">High contrast</span><span class="tgl" aria-hidden="true"></span></button>
+          <button type="button" class="mi only-student" id="tour-again" data-i18n="tour.again">Show tour again</button>
+          <button type="button" class="mi only-student" id="rem-toggle" data-i18n="rem.on">Reminders: on</button>
+          <button type="button" class="mi only-staff" id="nav-reset" data-i18n="menu.reset">Reset demo</button>
+          <button type="button" class="mi mi-sep" id="logout" data-i18n="menu.logout">Log out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="shell">
+  <!-- sidebar: ui.js (placeNav) groups these buttons for the signed-in role; on phones it slides over the page -->
+  <aside class="side" id="side">
+    <nav class="snav" id="tabs" aria-label="Sections">
+      <button type="button" class="ni" id="nav-home" data-view="home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg><span data-i18n="nav.home">Home</span></button>
+      <button type="button" class="ni" id="nav-chat" data-view="chat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg><span id="nav-chat-l">Chat</span></button>
+      <button type="button" class="ni" id="nav-history" data-view="history"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-history"/></svg><span data-i18n="nav.history">History</span></button>
+      <button type="button" class="ni" id="nav-tickets" data-view="tickets"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ticket"/></svg><span data-i18n="nav.tickets">My tickets</span><span class="count" id="c-t">0</span></button>
+      <button type="button" class="ni" id="nav-appts" data-view="appts"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cal"/></svg><span data-i18n="nav.appts">Appointments</span><span class="count" id="c-a">0</span></button>
+      <button type="button" class="ni" id="nav-bookings" data-view="bookings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-door"/></svg><span data-i18n="nav.bookings">My bookings</span><span class="count" id="c-b">0</span></button>
+      <button type="button" class="ni" id="nav-staff" data-view="staff"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-board"/></svg><span data-i18n="nav.board">Ticket board</span><span class="count" id="c-s">0</span></button>
+      <button type="button" class="ni" id="nav-live" data-view="livechat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-live"/></svg><span data-i18n="nav.live">Live chats</span><span class="count" id="c-l">0</span></button>
+      <button type="button" class="ni" id="nav-review" data-view="review"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-review"/></svg><span data-i18n="nav.review">Review queue</span><span class="count" id="c-r">0</span></button>
+      <button type="button" class="ni" id="nav-analytics" data-view="analytics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span data-i18n="nav.analytics">Analytics</span></button>
+      <button type="button" class="ni" id="nav-kb" data-view="kb"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"/></svg><span data-i18n="nav.kb">Knowledge base</span></button>
+      <button type="button" class="ni" id="nav-tpl" data-view="templates"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tpl"/></svg><span data-i18n="nav.tpl">Reply templates</span></button>
+      <button type="button" class="ni" id="nav-ann" data-view="ann"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mega"/></svg><span data-i18n="nav.ann">Announcements</span></button>
+      <button type="button" class="ni" id="nav-housing" data-view="housing"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-house"/></svg><span data-i18n="nav.housing">Housing requests</span><span class="count" id="c-h">0</span></button>
+      <button type="button" class="ni" id="nav-lf" data-view="lostfound"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lost"/></svg><span data-i18n="nav.lf">Lost &amp; Found</span><span class="count" id="c-lf">0</span></button>
+      <button type="button" class="ni" id="nav-docs" data-view="docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg><span data-i18n="nav.docs">Document requests</span><span class="count" id="c-dr">0</span></button>
+      <button type="button" class="ni" id="nav-advcal" data-view="advcal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-advisor"/></svg><span data-i18n="nav.advcal">Advisor calendar</span></button>
+      <button type="button" class="ni" id="nav-att" data-view="att"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="nav.att">Attendance (demo)</span></button>
+      <button type="button" class="ni" id="nav-campus" data-view="campus"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-map"/></svg><span data-i18n="nav.campus">Campus map</span></button>
+      <button type="button" class="ni" id="nav-faq" data-view="faq"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-help"/></svg><span data-i18n="nav.faq">FAQ</span></button>
+      <button type="button" class="ni" id="nav-about" data-view="about"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg><span data-i18n="nav.about">About</span></button>
+    </nav>
+    <div class="side-ph">
+      <div class="langsw" role="group" data-i18n-aria="menu.lang" aria-label="Interface language">
+        <button type="button" data-lang="en">EN</button><button type="button" data-lang="kk">ҚАЗ</button><button type="button" data-lang="ru">РУС</button>
+      </div>
+      <button type="button" class="icon-btn theme-btn" data-i18n-aria="theme" aria-label="Switch theme">
+        <svg class="i i-sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><svg class="i i-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-moon"/></svg>
+      </button>
+    </div>
+    <p class="side-note" data-i18n="side.note">Help Desk · student project, INF451</p>
+  </aside>
+  <div class="side-scrim" id="side-scrim" hidden></div>
+
+  <main id="main" tabindex="-1">
+    <h1 class="sr-only">Help Desk</h1>
+    <section class="view page home" id="v-home">
+      <div class="wrap">
+        <div class="banners" id="ban-home"></div>
+        <div class="hero">
+          <span class="av xl" id="home-av" aria-hidden="true"></span>
+          <div class="hero-t">
+            <h2 class="hello" id="hello"></h2>
+            <p class="hero-sub"><span id="home-sub"></span> <span aria-hidden="true">·</span> <button type="button" class="textbtn" data-goto="mydata" data-i18n="md.menu">My data</button></p>
+          </div>
+          <svg class="hero-art" viewBox="0 0 240 150" aria-hidden="true" focusable="false">
+            <circle cx="150" cy="78" r="64" fill="var(--art-1)"/>
+            <rect x="62" y="40" width="128" height="84" rx="8" fill="var(--art-3)"/>
+            <rect x="70" y="48" width="112" height="68" rx="4" fill="var(--surface)"/>
+            <rect x="48" y="124" width="156" height="8" rx="4" fill="var(--art-4)"/>
+            <rect x="80" y="58" width="58" height="14" rx="7" fill="var(--art-2)"/>
+            <rect x="112" y="78" width="60" height="14" rx="7" fill="var(--art-4)"/>
+            <rect x="80" y="98" width="42" height="10" rx="5" fill="var(--art-2)"/>
+            <path d="M176 18l26 11-26 11-26-11z" fill="var(--art-4)"/>
+            <path d="M162 34v10c0 4 6.5 7 14 7s14-3 14-7V34l-14 6z" fill="var(--art-3)"/>
+            <path d="M202 29v14" stroke="var(--art-4)" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="40" cy="58" r="6" fill="var(--art-2)"/>
+            <circle cx="214" cy="104" r="9" fill="var(--art-2)"/>
+          </svg>
+        </div>
+
+        <div class="tabs2 htabs" role="tablist" data-i18n-aria="home.tabs" aria-label="Dashboard">
+          <button type="button" role="tab" id="ht-ov" data-htab="ov" aria-selected="true" aria-controls="hp-ov" data-i18n="home.tab.ov">Overview</button>
+          <button type="button" role="tab" id="ht-dl" data-htab="dl" aria-selected="false" aria-controls="hp-dl" tabindex="-1" data-i18n="home.tab.dl">Deadlines</button>
+          <button type="button" role="tab" id="ht-req" data-htab="req" aria-selected="false" aria-controls="hp-req" tabindex="-1" data-i18n="home.tab.req">My requests</button>
+        </div>
+
+        <div class="hpanel" id="hp-ov" role="tabpanel" aria-labelledby="ht-ov">
+          <div class="stats" id="stats"></div>
+          <form class="askbox" id="ask-form">
+            <label for="ask-q" class="sect" data-i18n="ask.title">Ask Help Desk</label>
+            <div class="pill">
+              <input id="ask-q" autocomplete="off" data-i18n-ph="ask.ph" placeholder="Ask Help Desk anything…">
+              <button type="button" class="micbtn" id="ask-mic" data-i18n-aria="mic.start" aria-label="Voice input"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mic"/></svg></button>
+              <button type="submit" class="send round"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-send"/></svg><span class="sr-only" data-i18n="ask.send">Send</span></button>
+            </div>
+            <div class="chips" role="group" data-i18n-aria="qa.title" aria-label="Quick actions">
+              <button type="button" class="qchip" data-qk="q.reg"><span data-i18n="t.reg">Registration</span></button>
+              <button type="button" class="qchip" id="tile-pay" data-qk="q.pay"><span id="tile-pay-t">Pay tuition</span></button>
+              <button type="button" class="qchip" data-qk="q.adv"><span data-i18n="t.adv">Book advisor</span></button>
+              <button type="button" class="qchip" data-qk="q.it"><span data-i18n="t.it">IT help</span></button>
+              <button type="button" class="qchip" data-qk="q.staff"><span data-i18n="t.staff">Talk to staff</span></button>
+            </div>
+          </form>
+          <section class="blk"><h3 class="sect" data-i18n="dl.title">Upcoming deadlines</h3><ol class="dlist" id="deadlines"></ol></section>
+        </div>
+        <div class="hpanel" id="hp-dl" role="tabpanel" aria-labelledby="ht-dl" hidden>
+          <ol class="dlist" id="deadlines-all"></ol>
+        </div>
+        <div class="hpanel" id="hp-req" role="tabpanel" aria-labelledby="ht-req" hidden>
+          <div id="recent"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view chatview" id="v-chat" hidden>
+      <div class="chatwrap">
+        <div class="banners" id="ban-chat"></div>
+        <div class="chatbar"><h2 class="sr-only" data-i18n="nav.chat">Chat</h2><button type="button" class="ghost2 sm" id="new-chat" data-i18n="chat.new">New chat</button></div>
+        <div class="log" id="log" role="log" aria-live="polite" aria-relevant="additions" data-i18n-aria="chat.log" aria-label="Conversation"></div>
+        <div class="compose">
+          <div class="quick" id="quick"></div>
+          <form class="in" id="form">
+            <input id="q" autocomplete="off" data-i18n-ph="chat.ph" placeholder="Type your question…" aria-label="Your question">
+            <span class="mic">
+              <button type="button" class="micbtn" id="mic" aria-pressed="false" data-i18n-aria="mic.start" aria-label="Voice input">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mic"/></svg><span class="mict" data-i18n="mic.stop">Stop</span>
+              </button>
+              <select id="mic-lang" data-i18n-aria="mic.lang" aria-label="Recognition language"><option value="en">EN</option><option value="kk">ҚАЗ</option><option value="ru">РУС</option></select>
+            </span>
+            <button type="submit" class="send"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-send"/></svg><span class="sendt" data-i18n="chat.send">Send</span></button>
+          </form>
+          <div class="micst" id="mic-st" role="status" aria-live="assertive" hidden></div>
+          <div class="sugg" id="sugg" hidden aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view page" id="v-history" hidden>
+      <div class="wrap">
+        <h2 data-i18n="hi.title">Conversation history</h2>
+        <p class="hint" data-i18n="hi.hint">Your earlier conversations with the assistant. Only you can see them.</p>
+        <input id="hi-q" class="faqsearch" type="search" autocomplete="off" data-i18n-ph="hi.ph" placeholder="Search in all messages…" data-i18n-aria="hi.ph" aria-label="Search in all messages">
+        <div id="hi"></div>
+      </div>
+    </section>
+
+    <section class="view page" id="v-tickets" hidden>
+      <div class="wrap">
+        <h2 data-i18n="tk.title">My tickets</h2>
+        <p class="hint" data-i18n="tk.hint">Requests the assistant sent to university offices. Staff replies appear here.</p>
+        <div id="tickets"></div>
+      </div>
+    </section>
+
+    <section class="view page" id="v-appts" hidden>
+      <div class="wrap">
+        <h2 data-i18n="ap.title">Appointments</h2>
+        <p class="hint" data-i18n="ap.hint">Advisor meetings booked from the chat. You get a reminder one hour before.</p>
+        <div id="appts"></div>
+      </div>
+    </section>
+
+    <!-- US12: document requests to the Registrar -->
+    <section class="view page" id="v-docs" hidden>
+      <div class="wrap">
+        <h2 data-i18n="dr.title">Document requests</h2>
+        <p class="hint" data-i18n="dr.hint">Certificates, transcript copies and status letters requested through the assistant.</p>
+        <div id="dr-list"></div>
+      </div>
+    </section>
+
+    <!-- US7: the shared calendar of the advisors -->
+    <section class="view page" id="v-advcal" hidden>
+      <div class="wrap">
+        <h2 data-i18n="ac.title">Advisor calendar</h2>
+        <p class="hint" data-i18n="ac.hint">Slots of every advisor for the next two weeks.</p>
+        <div id="ac" class="duo"></div>
+      </div>
+    </section>
+
+    <!-- US2: demo self-service password reset (no password is ever typed here or in the chat) -->
+    <section class="view page" id="v-pwreset" hidden>
+      <div class="wrap narrow">
+        <h2 data-i18n="pw.title">Reset password (demo)</h2>
+        <p class="hint" data-i18n="pw.hint">Self-service password reset.</p>
+        <form class="attform" id="pw-form" novalidate>
+          <label class="fld"><span data-i18n="pw.id">Student ID</span><input id="pw-id" inputmode="numeric" autocomplete="username" maxlength="8"></label>
+          <div class="btns"><button type="submit" class="primary" data-i18n="pw.send">Send reset link</button></div>
+          <p class="attmsg" id="pw-msg" role="status" hidden></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- US27: the student's study room bookings -->
+    <section class="view page" id="v-bookings" hidden>
+      <div class="wrap">
+        <h2 data-i18n="bk.title">My bookings</h2>
+        <p class="hint" data-i18n="bk.hint">Study rooms you booked through the assistant.</p>
+        <p class="attmsg" id="bk-msg" role="status" hidden></p>
+        <div id="bk"></div>
+      </div>
+    </section>
+
+    <!-- US28: what is stored about the user, retention policy, Delete history -->
+    <section class="view page" id="v-mydata" hidden>
+      <div class="wrap">
+        <h2 data-i18n="md.title">My data</h2>
+        <p class="hint" data-i18n="md.hint">What the Help Desk stores about you in this demo.</p>
+        <div id="md"></div>
+      </div>
+    </section>
+
+    <section class="view page" id="v-faq" hidden>
+      <div class="wrap">
+        <h2 data-i18n="faq.title">FAQ</h2>
+        <p class="hint" data-i18n="faq.hint">Search the answers the assistant uses in the chat.</p>
+        <input id="faq-q" class="faqsearch" type="search" autocomplete="off" data-i18n-ph="faq.ph" placeholder="Search questions…" aria-label="Search">
+        <div id="faq-list"></div>
+      </div>
+    </section>
+
+    <section class="view page" id="v-campus" hidden>
+      <div class="wrap">
+        <h2 data-i18n="cm.title">Campus map</h2>
+        <p class="hint" data-i18n="cm.hint">Schematic layout, not to scale: the order of the blocks and services follows the real campus. Click a block, barrel or place for details.</p>
+        <div class="cmwrap">
+          <div class="cmmap" id="cm-svg"></div>
+          <div class="cmside">
+            <form class="cmform" id="cm-form">
+              <input id="cm-q" autocomplete="off" data-i18n-ph="cm.ph" placeholder="Room or place, e.g. F305, Library" aria-label="Room or place">
+              <button type="submit" class="primary sm" data-i18n="cm.find">Find</button>
+            </form>
+            <ul class="cmlegend" data-i18n-aria="cm.legend" aria-label="Room types">
+              <li><i class="sw classroom"></i><span data-i18n="cm.t.classroom">Classroom</span></li>
+              <li><i class="sw lecture"></i><span data-i18n="cm.t.lecture">Lecture hall</span></li>
+              <li><i class="sw office"></i><span data-i18n="cm.t.office">Teacher's office</span></li>
+              <li><i class="sw study"></i><span data-i18n="cm.t.study">Study room</span></li>
+            </ul>
+            <ul class="cmlegend" data-i18n-aria="cm.lg" aria-label="Map legend">
+              <li><i class="sw blk"></i><span data-i18n="cm.lg.block">Block of the main building</span></li>
+              <li><i class="sw lecture round"></i><span data-i18n="cm.lg.lecture">Lecture hall (barrel)</span></li>
+              <li><i class="sw svc"></i><span data-i18n="cm.lg.svc">Service</span></li>
+              <li><i class="sw ent"></i><span data-i18n="cm.lg.ent">Entrance / exit</span></li>
+              <li><i class="sw oth"></i><span data-i18n="cm.lg.oth">Separate building</span></li>
+            </ul>
+            <div id="cm-panel" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view page" id="v-staff" hidden>
+      <h2 data-i18n="bd.title">Ticket board</h2>
+      <p class="hint" data-i18n="bd.hint">Student requests from all offices. Open a card to read the conversation, reply or change the status.</p>
+      <div class="board" id="s-board"></div>
+      <div class="scrim" id="s-scrim" hidden></div>
+      <div class="drawer" id="s-detail" role="dialog" aria-label="Ticket" hidden></div>
+    </section>
+
+    <section class="view page" id="v-review" hidden>
+      <div class="wrap">
+        <h2 data-i18n="rv.title">Review queue</h2>
+        <p class="hint" data-i18n="rv.hint">Answers rated “Not helpful” in the chat. Check the answer, fix the content if needed and mark the item as reviewed.</p>
+        <div id="rv-list"></div>
+      </div>
+    </section>
+
+    <section class="view page" id="v-kb" hidden>
+      <div class="wrap">
+        <h2 data-i18n="kb.title">Knowledge base</h2>
+        <p class="hint" data-i18n="kb.hint">FAQ and office entries that the chat bot and the FAQ page use.</p>
+        <div class="kbbar">
+          <input id="kb-q" class="faqsearch" type="search" autocomplete="off" data-i18n-ph="kb.ph" placeholder="Search entries…" data-i18n-aria="kb.ph" aria-label="Search entries">
+          <button type="button" class="primary" id="kb-add" data-i18n="kb.add">Add entry</button>
+        </div>
+        <div id="kb-list"></div>
+      </div>
+      <div class="scrim" id="kb-scrim" hidden></div>
+      <div class="drawer" id="kb-detail" role="dialog" aria-label="Knowledge base entry" hidden></div>
+    </section>
+
+    <section class="view page" id="v-denied" hidden>
+      <div class="wrap denied">
+        <h2 data-i18n="den.title">Access denied</h2>
+        <p data-i18n="den.p">This section is available to Help Desk staff only.</p>
+        <button type="button" class="ghost2" id="den-back" data-i18n="den.back">Go back</button>
+      </div>
+    </section>
+
+    <section class="view page" id="v-analytics" hidden>
+      <div class="wrap">
+        <h2 data-i18n="an.title">Analytics</h2>
+        <p class="hint" data-i18n="an.hint">Calculated live from tickets and chat activity stored in this browser.</p>
+        <div id="an"></div>
+      </div>
+    </section>
+
+    <section class="view page" id="v-ann" hidden>
+      <div class="wrap">
+        <h2 data-i18n="ann.title">Announcements</h2>
+        <p class="hint" data-i18n="ann.hint">Publish a notice that students see above Home and Chat.</p>
+        <form class="annform" id="ann-form">
+          <label class="fld"><span data-i18n="ann.text">Announcement text</span><textarea id="ann-text" rows="3" required data-i18n-ph="ann.ph" placeholder="e.g. Registration opens on 16.11.2026"></textarea></label>
+          <div class="annbar">
+            <label class="fld inline"><span data-i18n="ann.level">Importance</span>
+              <select id="ann-level"><option value="info" data-i18n="ann.info">Info</option><option value="warning" data-i18n="ann.warning">Warning</option></select>
+            </label>
+            <button type="submit" class="primary" data-i18n="ann.publish">Publish</button>
+          </div>
+        </form>
+        <h3 class="sect" data-i18n="ann.list">All announcements</h3>
+        <div id="ann-list"></div>
+      </div>
+    </section>
+
+    <section class="view page" id="v-att" hidden>
+      <div class="wrap">
+        <h2 data-i18n="att.h">Attendance (demo)</h2>
+        <p class="hint" data-i18n="att.hint">Simulates a teacher marking an absence.</p>
+        <div id="att"></div>
+      </div>
+    </section>
+
+    <section class="view page" id="v-housing" hidden>
+      <div class="wrap">
+        <h2 data-i18n="hr.title">Housing requests</h2>
+        <p class="hint" data-i18n="hr.hint">Dormitory repair, room change and other requests from students.</p>
+        <div id="hr-list"></div>
+      </div>
+    </section>
+
+    <!-- US4, US26: live chats with students; the reply field and the template search are static, so a refresh from another tab keeps what is typed -->
+    <section class="view page" id="v-livechat" hidden>
+      <div class="wrap">
+        <h2 data-i18n="lc.title">Live chats</h2>
+        <p class="hint" data-i18n="lc.hint">Students who pressed “Talk to staff”.</p>
+        <div class="lcbar"><span id="lc-hours"></span><label class="lcdemo"><input type="checkbox" id="lc-demo"> <span data-i18n="lc.demo">Demo: treat now as working hours</span></label></div>
+        <div class="lcwrap">
+          <div class="lcq" id="lc-queue"></div>
+          <div class="lcmain">
+            <div id="lc-head"></div>
+            <div class="log lclog" id="lc-thread" role="log" aria-live="polite" data-i18n-aria="lc.title" aria-label="Live chats" hidden></div>
+            <form class="lcform" id="lc-form" hidden>
+              <div class="tplpick">
+                <label class="fld" for="lc-tq"><span data-i18n="lc.tq">Reply templates</span></label>
+                <input id="lc-tq" class="faqsearch" type="search" autocomplete="off" data-i18n-ph="lc.tph" placeholder="Search templates, e.g. password">
+                <ul class="tplres" id="lc-tres"></ul>
+              </div>
+              <label class="fld" for="lc-text"><span id="lc-rl">Your reply</span><textarea id="lc-text" rows="4"></textarea></label>
+              <p class="lcmsg" id="lc-msg" role="status"></p>
+              <div class="btns"><button type="submit" class="primary" data-i18n="lc.send">Send</button><button type="button" class="ghost2" id="lc-close" data-i18n="lc.close">Close chat</button></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- US26: reply templates in EN / KK / RU -->
+    <section class="view page" id="v-templates" hidden>
+      <div class="wrap">
+        <h2 data-i18n="tp.title">Reply templates</h2>
+        <p class="hint" data-i18n="tp.hint">Ready-made replies for live chats.</p>
+        <div class="kbbar">
+          <input id="tp-q" class="faqsearch" type="search" autocomplete="off" data-i18n-ph="tp.ph" placeholder="Search templates…" data-i18n-aria="tp.ph" aria-label="Search templates">
+          <button type="button" class="primary" id="tp-add" data-i18n="tp.add">Add template</button>
+        </div>
+        <form class="tpform" id="tp-form" novalidate hidden></form>
+        <p class="attmsg" id="tp-msg" role="status" hidden></p>
+        <div id="tp-list"></div>
+      </div>
+    </section>
+
+    <!-- US25: found items and lost-item requests; staff only -->
+    <section class="view page" id="v-lostfound" hidden>
+      <div class="wrap">
+        <h2 data-i18n="lf.title">Lost &amp; Found</h2>
+        <p class="hint" data-i18n="lf.hint">Found items and lost-item requests.</p>
+        <form class="attform lfform" id="lf-form" novalidate>
+          <h3 class="sect" data-i18n="lf.add">Add a found item</h3>
+          <div class="selrow">
+            <label class="fld inline"><span data-i18n="lf.f.what">What was found</span><input name="what" autocomplete="off" maxlength="120" data-i18n-ph="lf.f.ph" placeholder="e.g. black backpack"></label>
+            <label class="fld inline"><span data-i18n="lf.f.cat">Category</span><select name="cat"></select></label>
+            <label class="fld inline"><span data-i18n="lf.f.color">Colour</span><select name="color"></select></label>
+            <label class="fld inline"><span data-i18n="lf.f.where">Where (campus map)</span><input name="where" list="lf-places" autocomplete="off"></label>
+            <label class="fld inline"><span data-i18n="lf.f.when">When</span><input name="when" type="date"></label>
+          </div>
+          <datalist id="lf-places"></datalist>
+          <p class="kberr" id="lf-err" role="alert" hidden></p>
+          <div class="btns"><button type="submit" class="primary" data-i18n="lf.f.save">Add item</button></div>
+          <p class="attmsg" id="lf-msg" role="status" hidden></p>
+        </form>
+        <div class="duo">
+          <section class="blk"><h3 class="sect" data-i18n="lf.reqs">Lost-item requests</h3><div id="lf-reqs"></div></section>
+          <section class="blk"><h3 class="sect" data-i18n="lf.items">Found items</h3><div id="lf-items"></div></section>
+        </div>
+      </div>
+    </section>
+
+    <section class="view page about" id="v-about" hidden>
+      <div id="about"></div>
+    </section>
+  </main>
+  </div>
+</div>
+
+<div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tour-t">
+  <div class="tour-hl" id="tour-hl"></div>
+  <div class="tour-card" id="tour-card">
+    <small id="tour-n"></small>
+    <h3 id="tour-t"></h3>
+    <p id="tour-p"></p>
+    <div class="tour-btns">
+      <button type="button" class="ghost2" id="tour-skip" data-i18n="tour.skip">Skip</button>
+      <button type="button" class="primary" id="tour-next">Next</button>
+    </div>
+  </div>
+</div>
+
+<script src="i18n.js"></script>
+<script src="nlu.js"></script>
+<script src="app.js"></script>
+<script src="ai.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
