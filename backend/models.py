@@ -1,0 +1,75 @@
+"""SQLAlchemy models. The same fields as the front end (app.js) keeps in localStorage.
+
+Works with PostgreSQL and SQLite: JSON columns use the generic JSON type, times are stored in UTC.
+"""
+from datetime import datetime, timezone
+
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from db import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    login: Mapped[str] = mapped_column(String(64), unique=True, index=True)   # student ID (8 digits) or "staff"
+    password_hash: Mapped[str] = mapped_column(String(100))                  # bcrypt, never the password
+    role: Mapped[str] = mapped_column(String(16))                            # student | staff
+    name: Mapped[str] = mapped_column(String(100))
+
+
+class Ticket(Base):
+    """A Help Desk ticket. id is the ticket number shown to users (#10226)."""
+    __tablename__ = "tickets"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    student_id: Mapped[str] = mapped_column(String(64), index=True)          # users.login of the author
+    who: Mapped[str] = mapped_column(String(100))                            # author's name at creation time
+    office: Mapped[str] = mapped_column(String(40))
+    description: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="Open")          # Open | In progress | Resolved
+    priority: Mapped[str] = mapped_column(String(10), default="medium")      # high | medium | low
+    steps: Mapped[dict | None] = mapped_column(JSON, nullable=True)          # self-help steps tried: {t, l: [..]}
+    replies: Mapped[list] = mapped_column(JSON, default=list)                # [{text, at}] at = ms since epoch
+    rating: Mapped[dict | None] = mapped_column(JSON, nullable=True)         # {stars, comment, at}
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class ChatSession(Base):
+    """A live chat between a student (or a visitor) and staff."""
+    __tablename__ = "chat_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner: Mapped[str] = mapped_column(String(64), index=True)               # token sub: student ID or guest-xxxxxxxx
+    owner_role: Mapped[str] = mapped_column(String(16))                      # student | guest
+    who: Mapped[str] = mapped_column(String(100))
+    lang: Mapped[str] = mapped_column(String(2), default="en")               # en | kk | ru
+    status: Mapped[str] = mapped_column(String(10), default="wait")          # wait | active | closed
+    staff_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    hist: Mapped[list] = mapped_column(JSON, default=list)                   # the bot conversation before the handover
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    messages: Mapped[list["ChatMessage"]] = relationship(
+        back_populates="session", order_by="ChatMessage.id", cascade="all, delete-orphan")
+
+
+class ChatMessage(Base):
+    """kind: s = student/visitor, t = staff, j = staff joined, x = closed by staff, xs = closed by the student."""
+    __tablename__ = "chat_messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("chat_sessions.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(2))
+    author: Mapped[str] = mapped_column(String(64))
+    text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    session: Mapped[ChatSession] = relationship(back_populates="messages")

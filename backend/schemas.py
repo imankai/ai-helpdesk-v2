@@ -1,0 +1,118 @@
+"""Pydantic schemas. Field names follow the front end (app.js): n, uid, who, office, desc, at (ms since epoch)…"""
+from datetime import datetime, timezone
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+OFFICES = ("Registrar", "IT Support", "Finance", "Student Affairs")
+Office = Literal["Registrar", "IT Support", "Finance", "Student Affairs"]
+Status = Literal["Open", "In progress", "Resolved"]
+Priority = Literal["high", "medium", "low"]
+Lang = Literal["en", "kk", "ru"]
+
+
+def ms(dt: datetime | None) -> int:
+    """datetime -> milliseconds since epoch (SQLite returns naive datetimes: they are UTC)."""
+    if dt is None:
+        return 0
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return int(dt.timestamp() * 1000)
+
+
+# ---------- auth ----------
+class LoginIn(BaseModel):
+    login: str = Field(min_length=1, max_length=64, examples=["24010302"])
+    password: str = Field(min_length=1, max_length=128, examples=["demo123"])
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int
+    role: Literal["student", "staff", "guest"]
+    login: str
+    name: str
+
+
+# ---------- tickets ----------
+class Steps(BaseModel):
+    t: str = Field(max_length=100)
+    l: list[str] = Field(max_length=20)
+
+
+class TicketIn(BaseModel):
+    """student_id is never read from the body: it comes from the token. Unknown fields are ignored."""
+    model_config = ConfigDict(extra="ignore")
+    office: Office
+    desc: str = Field(min_length=1, max_length=2000)
+    steps: Steps | None = None
+
+
+class TicketPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Status | None = None
+    priority: Priority | None = None
+    reply: str | None = Field(default=None, min_length=1, max_length=2000)
+
+
+class RatingIn(BaseModel):
+    stars: int = Field(ge=1, le=5)
+    comment: str = Field(default="", max_length=500)
+
+
+class Reply(BaseModel):
+    text: str
+    at: int
+
+
+class Rating(BaseModel):
+    stars: int
+    comment: str = ""
+    at: int
+
+
+class TicketOut(BaseModel):
+    n: int
+    uid: str
+    who: str
+    office: str
+    desc: str
+    status: str
+    priority: str
+    at: int
+    replies: list[Reply]
+    steps: Steps | None = None
+    rating: Rating | None = None
+
+
+# ---------- live chat ----------
+class HistLine(BaseModel):
+    me: bool
+    t: str = Field(max_length=400)
+
+
+class ChatStartIn(BaseModel):
+    lang: Lang = "en"
+    hist: list[HistLine] = Field(default_factory=list, max_length=16)
+
+
+class MessageOut(BaseModel):
+    id: int
+    by: str            # s | t | j | x | xs
+    t: str | None = None
+    at: int
+
+
+class SessionOut(BaseModel):
+    id: int
+    uid: str
+    role: str
+    who: str
+    lang: str
+    status: str
+    staff: str | None = None
+    at: int
+    upd: int
+    hist: list[HistLine]
+    msgs: list[MessageOut]

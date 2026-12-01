@@ -1,0 +1,29 @@
+# Render Blueprint: New → Blueprint → this repository. Secrets are entered in the Render dashboard (sync: false).
+services:
+  - type: web
+    name: helpdesk-v2-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.4"
+      # Render's proxy sets X-Forwarded-For; uvicorn trusts it, so the login limit counts real visitor IPs
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: GEMINI_FALLBACK_MODEL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false

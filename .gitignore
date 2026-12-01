@@ -25,3 +25,13 @@ Desktop.ini
 .env
 .env.*
 .netlify/
+
+# Python backend
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/helpdesk.db
+
+# keep the template of local settings
+!.env.example
