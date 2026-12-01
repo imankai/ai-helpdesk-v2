@@ -10,6 +10,8 @@ Developed by a student team as part of INF451.
 
 **Stable version:** https://ai-university-helpdesk.netlify.app/
 
+**Backend (v2):** https://helpdesk-v2-api-7ct2.onrender.com · API documentation (Swagger): https://helpdesk-v2-api-7ct2.onrender.com/docs
+
 **What is new in v2:** a real backend. Sign-in, tickets, the live chat with staff and AI mode go through a Python **FastAPI** server with a **PostgreSQL** database (Neon). Without the server the site still opens and works in the browser as in v1. See [Architecture (v2)](#architecture-v2).
 
 ## Features
@@ -209,7 +211,7 @@ Front end: plain HTML, CSS and JavaScript, no frameworks, hosted on Netlify. Bac
    │  HTTPS: /api/...               (Authorization: Bearer <JWT>)
    │  WSS:   /ws/chat?token=<JWT>   (live chat, ticket updates)
    ▼
- FastAPI on Render (Free web service, Frankfurt)
+ FastAPI on Render (Free web service, Frankfurt) ── https://helpdesk-v2-api-7ct2.onrender.com
    │                                   │
    │ SQL (psycopg 3, TLS)              │ HTTPS, key in the x-goog-api-key header
    ▼                                   ▼
@@ -217,7 +219,7 @@ Front end: plain HTML, CSS and JavaScript, no frameworks, hosted on Netlify. Bac
  pooled endpoint / PgBouncer)
 ```
 
-API (interactive documentation: `/docs`):
+API (interactive documentation: https://helpdesk-v2-api-7ct2.onrender.com/docs):
 
 | Method and path | Who | What |
 |---|---|---|
