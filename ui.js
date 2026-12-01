@@ -258,7 +258,10 @@ $('tickets').onclick=e=>{const s=e.target.closest('.star');if(!s)return;
 $('tickets').onsubmit=e=>{e.preventDefault();const f=e.target,v=+f.dataset.v;
   if(!v){f.querySelector('.rerr').hidden=false;return}
   const t=st.tickets.find(x=>x.n===+f.dataset.n);if(!t)return;
-  t.rating={stars:v,comment:f.querySelector('textarea').value.trim(),at:Date.now()};save();sync()};
+  const comment=f.querySelector('textarea').value.trim();
+  /* v2: the rating is stored on the server */
+  if(srvOn())return HDAPI.rateTicket(t.n,{stars:v,comment}).then(()=>sync()).catch(e=>{if(e&&e.net){HDAPI.fail();f.requestSubmit()}});
+  t.rating={stars:v,comment,at:Date.now()};save();sync()};
 
 /* ---------- home dashboard, built from the logged-in student's data ---------- */
 /* greeting by the time of day: morning 5–11, afternoon 12–17, evening otherwise */
@@ -327,12 +330,17 @@ $('s-board').onclick=e=>{const r=e.target.closest('[data-n]');if(r){sel=+r.datas
 const closeTicket=()=>{sel=null;renderStaff()};
 $('s-scrim').onclick=closeTicket;
 $('s-detail').onclick=e=>{if(e.target.closest('[data-close]'))closeTicket()};
+/* v2: staff changes go to the server (PATCH /api/tickets/{n}); the student's tab gets them through the WebSocket */
+/* the student's notification is also written here, so a student tab in the same browser gets it like in v1 (api.js skips duplicates) */
+const srvPatch=(n,o)=>HDAPI.patchTicket(n,o).then(t=>{if(o.reply)note(t.uid,'reply',{n:t.n,k:t.replies.length});else if(o.status)note(t.uid,'status',{n:t.n,s:t.status});save();sync()}).catch(e=>{if(e&&e.net)HDAPI.fail();else if(!(e&&e.auth))HDAPI.notice('api.err')});
 $('s-detail').onchange=e=>{
   const t=st.tickets.find(x=>x.n===sel);if(!t)return;
+  if(srvOn()&&(e.target.id==='s-prio'||e.target.id==='s-status')){srvPatch(t.n,e.target.id==='s-prio'?{priority:e.target.value}:{status:e.target.value});return}
   if(e.target.id==='s-prio'){t.priority=e.target.value;save();sync()}
   else if(e.target.id==='s-status'&&t.status!==e.target.value){t.status=e.target.value;note(t.uid,'status',{n:t.n,s:t.status});save();sync()}};
 $('s-detail').onsubmit=e=>{e.preventDefault();
   const t=st.tickets.find(x=>x.n===sel),text=$('reply').value.trim();if(!t||!text)return;
+  if(srvOn()){$('reply').value='';srvPatch(t.n,{reply:text});return}
   (t.replies=t.replies||[]).push({text,at:Date.now()});
   if(t.status==='Open')t.status='In progress';
   note(t.uid,'reply',{n:t.n});
@@ -1085,7 +1093,7 @@ try{sess=JSON.parse(sessionStorage.getItem('hd-session')||'null')}catch(e){}
 /* the sign-in screen is always in English; after signing in the interface uses the language chosen earlier (English by default) */
 const savedUI=()=>{try{const l=localStorage.getItem('hd-ui');return LANGS.includes(l)?l:'en'}catch(_){return 'en'}};
 function applyAuth(){
-  U=sess&&(sess.login==='guest'?GUEST:ACCOUNTS[sess.login])||null;
+  U=sess&&(sess.login==='guest'?GUEST:ACCOUNTS[sess.login]||(typeof HDAPI!=='undefined'&&HDAPI.account(sess.login)))||null;
   const want=U?savedUI():'en';if(ui!==want){ui=want;applyUI()}
   if(!U){sess=null;curView=null;document.body.className='auth-out';setTitle();sync();return}
   document.body.className='auth-in role-'+U.role;setSide(isPhone()?false:sidePref(),true);
@@ -1095,7 +1103,9 @@ function applyAuth(){
   /* a new conversation starts after signing in; a page reload keeps the current one (US23) */
   let kc=null;try{kc=JSON.parse(sessionStorage.getItem('hd-conv')||'null')}catch(_){}
   curConv=histOn()&&kc&&kc.login===U.login?kc.id:null;hiSel=null;hiQ='';$('hi-q').value='';
-  chatEpoch++;mode=null;loadChat();
+  chatEpoch++;mode=null;
+  if(typeof HDAPI!=='undefined')HDAPI.attach();     /* v2: signed in to the server → its tickets and live chats */
+  loadChat();
   if(liveMine())mode='live';          /* an open live chat continues after a reload or a new sign-in (US26) */
   lcSel=lcShown=null;tpClose();bkDel=null;mdDel=false;mdMsgT='';
   const h=location.hash.slice(1);    /* opening a #view link: staff-only views show "Access denied" to students and visitors */
@@ -1103,19 +1113,33 @@ function applyAuth(){
   if(U.role==='student'&&!tourDone().includes(U.login))setTimeout(()=>{if(U&&$('tour').hidden)tourStart()},500);
 }
 const loginErr=m=>{$('login-err').textContent=m;$('login-err').hidden=!m};
-$('login-form').onsubmit=e=>{e.preventDefault();
-  const f=e.target,k=f.login.value.trim().toLowerCase();
-  if(!ACCOUNTS[k]||f.password.value!==PASS)return loginErr(tr('login.err'));
+/* v2: sign-in on the server (JWT); while it wakes up "Server is waking up…" is shown (up to 60 s); without it, as in v1 */
+let loginBusy=false;
+$('login-form').onsubmit=async e=>{e.preventDefault();
+  const f=e.target,k=f.login.value.trim().toLowerCase(),pw=f.password.value;
+  if(loginBusy)return;
+  if(typeof HDAPI!=='undefined'&&HDAPI.wanted()&&HDAPI.state()!=='offline'){
+    const b=f.querySelector('[type=submit]');loginBusy=true;if(b)b.disabled=true;
+    const r=await HDAPI.login(k,pw);loginBusy=false;if(b)b.disabled=false;
+    if(r.bad)return loginErr(tr('login.err'));
+    if(r.limited)return loginErr(tr('api.limited'));
+    if(r.ok)return signedIn(f,r.login)}
+  if(!ACCOUNTS[k]||pw!==PASS)return loginErr(tr('login.err'));
+  signedIn(f,k)};
+function signedIn(f,k){
   loginErr('');sess={login:k};try{sessionStorage.removeItem('hd-conv')}catch(_){}
   try{sessionStorage.setItem('hd-session',JSON.stringify(sess))}catch(_){}
-  f.password.value='';applyAuth()};
+  f.password.value='';applyAuth()}
 $('login-form').oninput=()=>loginErr('');
 /* log out; for a visitor this is "Sign in" and returns to the login screen */
-function toLogin(){closeUserMenu();closeBell();if(tourI>=0)tourEnd();chatEpoch++;sess=null;
+function toLogin(){closeUserMenu();closeBell();if(tourI>=0)tourEnd();chatEpoch++;sess=null;if(typeof HDAPI!=='undefined')HDAPI.logout();
   try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}try{sessionStorage.removeItem('hd-session');sessionStorage.removeItem('hd-conv')}catch(_){}applyAuth()}
 $('logout').onclick=toLogin;
 $('rem-toggle').onclick=()=>{setRem(!remOn());fillMenu();sync()};
-$('guest-btn').onclick=()=>{loginErr('');sess={login:'guest'};try{sessionStorage.removeItem('hd-conv')}catch(_){}try{sessionStorage.setItem('hd-session',JSON.stringify(sess))}catch(_){}applyAuth()};
+$('guest-btn').onclick=async()=>{loginErr('');
+  /* v2: a visitor token, so the visitor can use the AI and the live chat; without the server a local visitor as in v1 */
+  if(typeof HDAPI!=='undefined'&&HDAPI.wanted()&&HDAPI.state()!=='offline'){if(loginBusy)return;loginBusy=true;await HDAPI.guest();loginBusy=false}
+  sess={login:'guest'};try{sessionStorage.removeItem('hd-conv')}catch(_){}try{sessionStorage.setItem('hd-session',JSON.stringify(sess))}catch(_){}applyAuth()};
 
 /* ---------- wiring ---------- */
 $('form').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(!t)return;$('q').value='';renderSugg();userMsg(t);answer(t)};
@@ -1143,11 +1167,11 @@ $('brand-chat').onclick=e=>{e.preventDefault();if(U)show('chat')};
 /* the microphone in "Ask Help Desk" opens the chat and starts voice input there */
 $('ask-mic').onclick=()=>{show('chat');micStart()};
 $('ask-form').onsubmit=e=>{e.preventDefault();const t=$('ask-q').value.trim();if(!t)return;$('ask-q').value='';ask(t)};
-$('nav-reset').onclick=()=>{closeUserMenu();st=fresh();sel=null;hiSel=null;save();curConv=null;try{sessionStorage.removeItem('hd-conv')}catch(_){}chatEpoch++;mode=null;$('log').innerHTML='';boot();sync()};
+$('nav-reset').onclick=()=>{closeUserMenu();st=stSwap(fresh());sel=null;hiSel=null;save();curConv=null;try{sessionStorage.removeItem('hd-conv')}catch(_){}chatEpoch++;mode=null;$('log').innerHTML='';boot();sync()};
 function boot(){botNow({text:U&&U.role==='guest'?tr('g.greet'):U&&U.role==='staff'?tr('test.greet'):T[ui].greet},ui)}
 /* another browser tab changed the data */
 window.addEventListener('storage',e=>{if(e.key!=='hd-state')return;
-  try{const s=JSON.parse(e.newValue);if(s&&s.tickets){st=loadSt(s);sync()}}catch(_){}});
+  try{const s=JSON.parse(e.newValue);if(s&&s.tickets){st=stSwap(loadSt(s));sync()}}catch(_){}});
 document.querySelectorAll('.page').forEach(p=>{const f=document.createElement('footer');f.className='foot';f.dataset.i18n='foot';p.appendChild(f)});
 
 /* ---------- theme ---------- */
@@ -1158,4 +1182,4 @@ setTheme(savedTheme||(mq.matches?'dark':'light'));
 mq.addEventListener&&mq.addEventListener('change',e=>{let s=null;try{s=localStorage.getItem('hd-theme')}catch(_){}if(!s)setTheme(e.matches?'dark':'light')});
 document.querySelectorAll('.theme-btn').forEach(b=>b.onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark',true));
 
-applyUI();applyAuth();
+applyUI();if(typeof HDAPI!=='undefined')HDAPI.start();applyAuth();

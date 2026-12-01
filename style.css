@@ -840,3 +840,11 @@ html.a11y-contrast .mdpol,html.a11y-contrast .mddel{border:1px solid var(--ink)}
 .aisw .hint{margin:0;flex:1 1 260px}
 /* staff only: why an answer was given without AI */
 .ainote{align-self:flex-start;margin:-4px 0 6px 52px;font-size:12px;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
+
+/* v2 server status (api.js): "Server is waking up…", offline notice */
+.api-banner{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:1000;max-width:min(560px,calc(100vw - 24px));
+  padding:10px 16px;border-radius:var(--r);background:var(--info-soft);color:var(--info-ink);border:1px solid var(--line2);
+  box-shadow:var(--shadow);font:600 14px/1.4 var(--font);text-align:center}
+.api-banner[data-kind="offline"]{background:var(--warn-soft);color:var(--warn-ink)}
+.api-banner[data-kind="err"],.api-banner[data-kind="limited"],.api-banner[data-kind="expired"]{background:var(--alert-soft);color:var(--alert)}
+.api-banner[hidden]{display:none}

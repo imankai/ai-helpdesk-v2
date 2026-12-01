@@ -1,15 +1,15 @@
 /* AI mode (Gemini) — the hybrid scheme. nlu.js and app.js answer first; only a question they do not understand ({k:'fb'} in route) or
-   understand with low confidence ({k:'dym'}, "Did you mean…") is sent to POST /api/ask (a Netlify Function, netlify/functions/ask.mjs)
+   understand with low confidence ({k:'dym'}, "Did you mean…") is sent to POST /api/ask of the v2 server (FastAPI, backend/routers/ai.py)
    with its language and the published knowledge base entries (all of them while there are at most 80, else the 10 closest).
    Never sent: the user's name, ID, balance, grades, attendance, tickets or chat history. Personal questions are answered from the
-   site's own data and never reach this file. Without the function (opened as a file, python -m http.server, no key, an error or a
-   timeout of 8 s) the bot gives its usual answer with a ticket offer, exactly as before. */
+   site's own data and never reach this file. Without the server (asleep, offline mode, no token, no key, an error or a timeout of 8 s)
+   the bot gives its usual answer with a ticket offer, exactly as before. */
 const AI_URL='/api/ask',AI_MAXQ=500,AI_KEY='hd-ai',AI_ALL=80,AI_TOP=10,AI_TEXT=600,AI_BODY=30000;
 let AI_TIMEOUT=8000;        /* ms; the test page shortens it */
 /* staff switch "AI mode", on by default, kept in this browser */
 function aiOn(){try{return localStorage.getItem(AI_KEY)!=='0'}catch(_){return true}}
-/* the function exists only on the online site: a page opened as a file has no server at all */
-function aiServed(){return location.protocol!=='file:'}
+/* v2: the AI is on the server (api.js): only while it is reachable and the user has a token. Without api.js (test pages) as in v1 */
+function aiServed(){return typeof HDAPI!=='undefined'?HDAPI.aiReady():location.protocol!=='file:'}
 const aiSet=on=>{try{localStorage.setItem(AI_KEY,on?'1':'0')}catch(_){}};
 /* answers, "not in the knowledge base" and fallbacks are counted for Analytics (not for staff testing in the chat, like logQ) */
 function aiLog(r){if(U&&U.role==='staff')return;st.events.push({k:'ai',r,at:Date.now()});save()}
@@ -51,7 +51,8 @@ function aiPlan(t,L){
    python -m http.server, 503), "timeout", "network" or "bad reply" */
 async function aiFetch(body){
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),AI_TIMEOUT);
-  try{const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl.signal});
+  const api=typeof HDAPI!=='undefined';
+  try{const r=await fetch(api?HDAPI.url(AI_URL):AI_URL,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},api?HDAPI.auth():{}),body:JSON.stringify(body),signal:ctl.signal});
     if(!r.ok)return{err:'error '+r.status};
     const o=await r.json(),ids=body.records.map(x=>x.id);
     if(!o||typeof o!=='object')return{err:'bad reply'};

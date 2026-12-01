@@ -26,7 +26,7 @@ Your demo data and settings are saved before the run and restored after it.</p>
 <div id="out" class="sum">Running…</div>
 <iframe id="app" title="Help Desk under test" width="1200" height="820"></iframe>
 <script>
-const KEYS=['hd-state','hd-a11y','hd-ui','hd-tour','hd-theme','hd-side'],saved={};
+const KEYS=['hd-state','hd-a11y','hd-ui','hd-tour','hd-theme','hd-side','hd-api'],saved={};
 KEYS.forEach(k=>{saved[k]=localStorage.getItem(k)});
 const restore=()=>KEYS.forEach(k=>saved[k]==null?localStorage.removeItem(k):localStorage.setItem(k,saved[k]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -56,6 +56,7 @@ function fakeSpeech(text,hold){w.SpeechRecognition=class{start(){this.started=tr
 
 async function run(){
   try{if(!F.contentDocument&&location.protocol==='file:')throw 0}catch(_){}
+  localStorage.setItem('hd-api','off');   /* v2: the checks run without the server (offline mode, as in v1) */
   localStorage.removeItem('hd-state');localStorage.setItem('hd-tour','["24010301","24010302","24010303","24010304"]');localStorage.setItem('hd-ui','en');localStorage.removeItem('hd-a11y');localStorage.setItem('hd-theme','light');localStorage.setItem('hd-side','1');
   await load();
   if(!d){document.getElementById('out').textContent='The frame cannot be read here (page opened from a file). Open this page from the online site or a web server.';restore();return}

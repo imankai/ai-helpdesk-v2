@@ -463,7 +463,12 @@ const money=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₸';
 const dmy=iso=>iso.split('-').reverse().join('.');
 const avatar=n=>{const a=Object.values(ACCOUNTS).find(x=>x.name===n);
   return '<span class="av sm" style="background:'+(a?a.color:'#5a6a80')+';color:#fff">'+esc(a?a.ini:n.split(/[ .]/).map(s=>s[0]).join('').slice(0,2).toUpperCase())+'</span>'};
-const save=()=>{try{localStorage.setItem('hd-state',JSON.stringify(st))}catch(e){}};
+/* v2 server (api.js): while signed in to the server, st.tickets and st.live hold the server's data and srvKeep the browser's own
+   copies, which are what is saved in localStorage (so the offline mode keeps working and other tabs are not overwritten) */
+let srvKeep=null;
+const srvOn=()=>!!srvKeep;
+const stSwap=s=>{if(srvKeep){srvKeep={tickets:s.tickets,live:s.live};s.tickets=st.tickets;s.live=st.live}return s};
+const save=()=>{try{localStorage.setItem('hd-state',JSON.stringify(srvKeep?Object.assign({},st,srvKeep):st))}catch(e){}};
 let mode=null, lastLang='en', pendingDesc='';
 
 /* ---------- helpers ---------- */
@@ -520,7 +525,7 @@ function fbMore(f,up,L){
       fbComment(f,c);const t=document.createElement('span');t.className='fbok';t.textContent=trL('fb.thanks',L);e.target.replaceWith(t);x.querySelector('.fbok').remove();$('q').focus()};
     f.appendChild(x)}
   const n=x.querySelector('.fbn');n.innerHTML='';
-  const acts=up?[]:U.role==='student'?[[T[L].mkT,()=>startTicket(L)],[T[L].talk,()=>human(L)]]:U.role==='guest'?[[trL('guest.exit',L),toLogin]]:[];
+  const acts=up?[]:U.role==='student'?[[T[L].mkT,()=>startTicket(L)],[T[L].talk,()=>human(L)]]:U.role==='guest'?(liveWho()?[[T[L].talk,()=>human(L)]]:[]).concat([[trL('guest.exit',L),toLogin]]):[];
   acts.forEach(([lab,fn])=>{const b=document.createElement('button');b.type='button';b.className='link';b.textContent=lab;b.onclick=fn;n.appendChild(b)})}
 const later=(fn,ms=380)=>setTimeout(fn,ms);
 
@@ -730,8 +735,9 @@ function respond(r,L,t){
   if(t!=null)curQ=t;          /* handlers read the course or ticket number from curQ; a second question sent quickly must not replace it */
   if(r.k==='campus'){logQ('campus');return H.campus(L,r.c)}
   if(r.k==='kb'){logQ(r.e.intent||'kb:'+r.e.id);return kbAnswer(r.e,L)}
-  if(r.k==='h'){logQ(r.i);return U.role==='guest'&&PERSONAL.includes(r.i)?guestOnly(L):H[r.i](L)}
-  if(r.k==='guest'){logQ(r.i);return guestOnly(L)}
+  /* v2: with the server a visitor may talk to staff too (live chat); other personal features still need an account */
+  if(r.k==='h'){logQ(r.i);return U.role==='guest'&&PERSONAL.includes(r.i)&&!(r.i==='human'&&liveWho())?guestOnly(L):H[r.i](L)}
+  if(r.k==='guest'){logQ(r.i);return r.i==='human'&&liveWho()?human(L):guestOnly(L)}
   /* low confidence ("Did you mean…") or not understood: AI mode (ai.js) may answer from the knowledge base; without it, on an error or
      when the AI finds nothing, the usual reply */
   const dym=r.k==='dym',fallback=dym?()=>{logQ('dym');bot({text:trL('nlu.dym',L),acts:r.list.map(e=>[kbData(e).q[L][0],()=>respond(forEntry(e),L,t)])},L)}:()=>{logQ('fb',t);H.fb(L)};
@@ -1212,11 +1218,17 @@ function askOffice(L){
   bot({text:T[L].tOff,acts:OFFICES.map(o=>[o,()=>makeTicket(o,L)])},L);
 }
 function makeTicket(o,L){
-  const n=Math.max(10225,...st.tickets.map(t=>t.n))+1;
   const steps=presetSteps;presetSteps=null;
+  /* v2: the server creates the ticket (number and author from the token); without an answer it is created in this browser */
+  if(srvOn()){const desc=pendingDesc||'—';
+    HDAPI.createTicket(Object.assign({office:o,desc},steps?{steps}:{})).then(t=>{sync();ticketDone(t.n,o,steps,L)})
+      .catch(e=>{if(e&&e.net){HDAPI.fail();presetSteps=steps;pendingDesc=desc;makeTicket(o,L)}else if(!(e&&e.auth))bot({text:trL('api.err',L)},L)});
+    return}
+  const n=Math.max(10225,...st.tickets.map(t=>t.n))+1;
   st.tickets.unshift(Object.assign({n,uid:U.login,who:U.name,office:o,desc:pendingDesc||'—',status:'Open',at:Date.now(),priority:'medium',replies:[]},steps?{steps}:{}));save();sync();
-  bot({text:fill(T[L].tDone,{n,o}),after:steps?trL('tk.stepsA',L,{t:steps.t}):'',acts:[['My tickets →',()=>show('tickets')]]},L);
+  ticketDone(n,o,steps,L);
 }
+function ticketDone(n,o,steps,L){bot({text:fill(T[L].tDone,{n,o}),after:steps?trL('tk.stepsA',L,{t:steps.t}):'',acts:[['My tickets →',()=>show('tickets')]]},L)}
 /* the advisor's calendar: a slot is free when no student has it */
 const advFree=(adv,ts)=>!st.appts.some(a=>a.with===adv&&a.at===ts);
 const advOpen=adv=>advSlots().filter(ts=>advFree(adv,ts));
@@ -1235,9 +1247,13 @@ function book(d,L){stFresh();const S=T[L],ts=d.getTime();
 }
 /* "Talk to staff" (US4, US26): within the Help Desk live chat hours the student joins the queue of the staff Live chats section
    with the conversation so far; outside them the student gets a ticket instead */
-function human(L){if(U.role!=='student')return guestOnly(L);
+function human(L){if(!liveWho())return guestOnly(L);
   st.events.push({k:'esc',at:Date.now()});save();      /* counted as an escalation in Analytics */
   if(!liveOn()){bot({text:trL('lc.off',L,{a:LIVE_H.open+':00',b:LIVE_H.close+':00'})},L);return startTicket(L)}
+  /* v2: the session is created on the server; staff see it at once (WebSocket) */
+  if(srvOn()){HDAPI.liveStart(L,liveHist()).then(()=>{mode='live';sync();bot({text:trL('lc.queue',L),acts:[[trL('lc.end',L),()=>liveEnd(L)]]},L)})
+      .catch(e=>{if(e&&e.net){HDAPI.fail();if(U.role==='student')return human(L)}if(!(e&&e.auth))bot({text:trL('api.err',L)},L)});
+    return}
   let c=liveMine();const at=Date.now();
   if(!c){c={id:'lc'+at+Math.random().toString(36).slice(2,5),uid:U.login,who:U.name,lang:L,status:'wait',at,upd:at,hist:liveHist(),msgs:[],seen:0};st.live.push(c)}
   else{c.lang=L;c.upd=at}
@@ -1437,27 +1453,37 @@ function lfReturnItem(id){const i=st.lf.items.find(x=>x.id===id);if(!i||i.status
    a student tab update each other. Outside the Help Desk live chat hours the student gets a ticket instead (US4 scenario 2). ---------- */
 const LIVE_H={open:9,close:18};      /* Monday to Friday */
 function liveHours(){const n=clock(),d=n.getDay(),h=n.getHours()+n.getMinutes()/60;return d>=1&&d<=5&&h>=LIVE_H.open&&h<LIVE_H.close}
-const liveOn=()=>!!st.liveDemo||liveHours();      /* staff can switch on "treat now as working hours" for the demo */
-const liveMine=()=>U&&U.role==='student'&&st.live?st.live.find(c=>c.uid===U.login&&c.status!=='closed')||null:null;
+/* staff can switch on "treat now as working hours" for the demo; with the v2 server the queue is real, so it is always open */
+const liveOn=()=>srvOn()||!!st.liveDemo||liveHours();
+/* who can talk to staff: a signed-in student; with the v2 server also a visitor (the session belongs to the visitor's token) */
+const liveWho=()=>!!U&&(U.role==='student'||(U.role==='guest'&&srvOn()));
+const liveUid=()=>srvOn()?HDAPI.sub():U.login;
+const liveMine=()=>liveWho()&&st.live?st.live.find(c=>c.uid===liveUid()&&c.status!=='closed')||null:null;
 /* the conversation before the handover, as plain text: the student's questions and the bot's answers */
 function liveHist(){const text=r=>{const c=r.cloneNode(true);c.querySelectorAll('.av,.acts,.fb,.src').forEach(x=>x.remove());c.querySelectorAll('li,.t').forEach(x=>x.append(' '));return c.textContent.replace(/\s+/g,' ').trim()};
   return[...$('log').querySelectorAll('.row:not(.typing)')].slice(-16).map(r=>({me:r.classList.contains('me'),t:text(r).slice(0,400)})).filter(x=>x.t)}
 function liveSend(t,L){const c=liveMine();if(!c){mode=null;return false}
+  if(srvOn())return HDAPI.wsSend({type:'message',session_id:+c.id,text:t.slice(0,1000)});
   c.msgs.push({by:'s',t:t.slice(0,1000),at:Date.now()});if((t.match(/\p{L}{2,}/gu)||[]).length>=2)c.lang=L;   /* "ok" does not change the student's language */
   c.upd=Date.now();save();return true}
 /* the student's tab shows what staff wrote since the last look (also after a reload or a new sign-in) */
-function liveSync(){if(!U||U.role!=='student'||!st.live)return;
-  const c=st.live.filter(x=>x.uid===U.login&&(x.seen||0)<x.msgs.length).sort((a,b)=>b.upd-a.upd)[0];if(!c)return;
-  const L=c.lang||ui,list=c.msgs.slice(c.seen||0);c.seen=c.msgs.length;
+function liveSync(){if(!liveWho()||!st.live)return;
+  const c=st.live.filter(x=>x.uid===liveUid()&&(x.seen||0)<x.msgs.length).sort((a,b)=>b.upd-a.upd)[0];if(!c)return;
+  const L=c.lang||ui,list=c.msgs.slice(c.seen||0);c.seen=c.msgs.length;if(srvOn())HDAPI.markSeen(c);
   list.forEach(m=>{if(m.by==='t')botNow({text:m.t,staff:true},L);else if(m.by==='j')sys(T[L].joined);else if(m.by==='x'){sys(trL('lc.closedS',L));if(!liveMine()&&mode==='live')mode=null}});
   save()}
-function liveLeave(){const c=liveMine();if(!c)return false;c.status='closed';c.msgs.push({by:'xs',at:Date.now()});c.seen=c.msgs.length;c.upd=Date.now();save();return true}
+function liveLeave(){const c=liveMine();if(!c)return false;
+  if(srvOn())HDAPI.wsSend({type:'close',session_id:+c.id});
+  c.status='closed';c.msgs.push({by:'xs',at:Date.now()});c.seen=c.msgs.length;c.upd=Date.now();save();return true}
 function liveEnd(L){liveLeave();mode=null;bot({text:trL('lc.ended',L)},L)}
 /* staff: join, reply (joins a waiting chat first), close */
-function liveJoin(id){const c=st.live.find(x=>x.id===id);if(!c||c.status!=='wait')return false;c.status='active';c.staff=U.full;c.msgs.push({by:'j',at:Date.now()});c.upd=Date.now();save();return true}
+function liveJoin(id){const c=st.live.find(x=>x.id===id);if(!c||c.status!=='wait')return false;
+  if(srvOn())return HDAPI.wsSend({type:'join',session_id:+id});      /* the change comes back through the WebSocket */c.status='active';c.staff=U.full;c.msgs.push({by:'j',at:Date.now()});c.upd=Date.now();save();return true}
 function liveReply(id,t){const c=st.live.find(x=>x.id===id),s=String(t||'').trim();if(!c||c.status==='closed'||!s)return false;
+  if(srvOn())return HDAPI.wsSend({type:'message',session_id:+id,text:s.slice(0,2000)});
   if(c.status==='wait')liveJoin(id);c.msgs.push({by:'t',t:s.slice(0,2000),at:Date.now()});c.upd=Date.now();save();return true}
-function liveClose(id){const c=st.live.find(x=>x.id===id);if(!c||c.status==='closed')return false;c.status='closed';c.msgs.push({by:'x',at:Date.now()});c.upd=Date.now();save();return true}
+function liveClose(id){const c=st.live.find(x=>x.id===id);if(!c||c.status==='closed')return false;
+  if(srvOn())return HDAPI.wsSend({type:'close',session_id:+id});c.status='closed';c.msgs.push({by:'x',at:Date.now()});c.upd=Date.now();save();return true}
 /* reply templates (US26): all three languages are required; a template is inserted in the student's language */
 const tplMissing=d=>LANGS.filter(l=>!String(d.title[l]||'').trim()||!String(d.text[l]||'').trim());
 function tplSave(id,d){const miss=tplMissing(d);if(miss.length)return miss;
@@ -1551,7 +1577,7 @@ function rbAsk(o,L){const r=rbRoomOf(o.room);
   bot({title:trL('rb.confT',L),list:[rbRoomLine(r,L),trL('rb.whenL',L,{d:rbWhen(o,L)}),trL('rb.nL',L,{n:o.n})],src:trL('rb.src',L),
     acts:[[trL('rb.confirm',L),()=>rbConfirm(o,L)],rbStop(L)]},L)}
 /* the newest data of all tabs, so a booking made in another tab a moment ago is seen */
-function stFresh(){try{const s=JSON.parse(localStorage.getItem('hd-state')||'null');if(s&&s.v===7&&s.tickets)st=loadSt(s)}catch(_){}}
+function stFresh(){try{const s=JSON.parse(localStorage.getItem('hd-state')||'null');if(s&&s.v===7&&s.tickets)st=stSwap(loadSt(s))}catch(_){}}
 function rbConfirm(o,L){stFresh();rbDraft=null;const src=trL('rb.src',L),r=rbRoomOf(o.room);
   if(rbActive(U.login).length>=RB_MAX)return bot({text:trL('rb.max',L,{n:RB_MAX}),list:rbActive(U.login).map(b=>rbLine(b,L)),src,acts:[rbOpenList(L)]},L);
   if(rbPast(o.date,o.from))return bot({text:trL('rb.past',L),src},L);
