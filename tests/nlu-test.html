@@ -737,7 +737,9 @@ const QA=[
  check('US25 staff link an item to a request and mark it returned: the status says returned',()=>{at(2026,11,25,12);U=ACCOUNTS.staff;const r=st.lf.reqs.find(x=>x.uid==='24010301'&&x.type==='phone'),{i}=lfAddItem({what:'Phone in a grey case',cat:'elec',color:'',place:'library',date:'2026-11-25'});
    const ok=lfLink(r.n,i.id)&&r.status==='found'&&i.status==='linked'&&i.req===r.n&&lfReturn(r.n)&&r.status==='returned'&&i.status==='returned';
    const a=run('status LF-'+r.n,'24010301').said;return ok&&has(a,'returned to you on 25.11.2026')||a}),
- check('QA4 a found ID card is never shown: other users get nothing about it; its owner only "a matching document may have been found"',()=>{at(2026,11,25,12);U=ACCOUNTS.staff;
+ check('QA4 a found ID card is never shown: other users get nothing about it; its owner only "a matching document may have been found"',()=>{at(2026,11,25,12);
+   /* the demo Lost & Found data counts its dates from today: rebuilt on the test clock, so request LF-1001 (lost 2 days earlier) does not depend on the real date */
+   st.lf=lfSeed();U=ACCOUNTS.staff;
    const {i,own}=lfAddItem({what:'Student ID card — Aruzhan Demo, ID 24010377',cat:'doc',color:'',place:'library',date:'2026-11-25'});
    const z=st.lf.reqs.find(x=>x.n===1001),nt=st.notes.filter(x=>x.uid==='24010304'&&x.type==='lf'&&x.n===1001);
    const outs2=[],ask=(q,w)=>{const a=run(q,w).said;outs2.push(a);return a};
