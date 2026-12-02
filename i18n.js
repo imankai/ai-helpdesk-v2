@@ -136,6 +136,7 @@ const D={
  'd.staff':["Staff","Қызметкер","Сотрудник"],
 
  'an.title':["Analytics","Аналитика","Аналитика"],
+ 'an.hint.srv':["Calculated from the question log, ratings and tickets on the Help Desk server. Only aggregated data: no student names or IDs.","Help Desk серверіндегі сұрақтар журналы, бағалар мен өтінімдерден есептеледі. Тек жиынтық деректер: студенттердің есімдері мен ID жоқ.","Считается по журналу вопросов, оценкам и заявкам на сервере Help Desk. Только агрегированные данные: без имён и ID студентов."],
  'an.hint':["Calculated live from tickets and chat activity stored in this browser. Only aggregated data: no student names or IDs.","Осы браузерде сақталған өтінімдер мен чат белсенділігінен нақты уақытта есептеледі. Тек жиынтық деректер: студенттердің есімдері мен ID жоқ.","Считается из заявок и активности чата, сохранённых в этом браузере. Только агрегированные данные: без имён и ID студентов."],
  'an.total':["Total tickets","Барлық өтінім","Всего заявок"],
  'an.open':["Not resolved","Шешілмеген","Не решены"],
@@ -1109,6 +1110,8 @@ const D={
  'md.item':["Data","Деректер","Данные"],
  'md.count':["Records","Жазба саны","Записей"],
  'md.where':["Where it is stored","Қайда сақталады","Где хранится"],
+ 'md.w.server':["On the Help Desk server (database)","Help Desk серверінде (дерекқорда)","На сервере Help Desk (в базе данных)"],
+ 'md.p.server':["Conversations, answer ratings, the question log and tickets are kept on the Help Desk server while it is available; the other demo data is kept only in this browser. Delete history removes your conversations and ratings on the server too.","Сервер қолжетімді кезде сөйлесулер, жауап бағалары, сұрақтар журналы мен өтінімдер Help Desk серверінде сақталады; қалған демо деректер тек осы браузерде. «Тарихты жою» сервердегі сөйлесулер мен бағаларыңызды да жояды.","Пока сервер доступен, разговоры, оценки ответов, журнал вопросов и заявки хранятся на сервере Help Desk; остальные демо-данные — только в этом браузере. «Удалить историю» удаляет ваши разговоры и оценки и на сервере."],
  'md.w.browser':["In this browser (localStorage)","Осы браузерде (localStorage)","В этом браузере (localStorage)"],
  'md.w.code':["Demo account in the site code (read only)","Сайт кодындағы демо аккаунт (тек оқу)","Демо-аккаунт в коде сайта (только чтение)"],
  'md.r.profile':["Profile: name, ID, email","Профиль: аты, ID, email","Профиль: имя, ID, email"],
