@@ -359,7 +359,9 @@ function renderReview(){
     :'<div class="empty">'+tr('rv.none')+'</div>';
 }
 $('rv-list').onclick=e=>{const b=e.target.closest('[data-rv]');if(!b)return;
-  const x=st.events[+b.dataset.rv];if(x){x.rev=Date.now();save();sync()}};
+  const x=st.events[+b.dataset.rv];if(!x)return;
+  if(srvOn())return HDAPI.evReview(x.id).then(()=>sync()).catch(err=>{if(err&&err.net)HDAPI.fail();else if(!(err&&err.auth))HDAPI.notice('api.err')});
+  x.rev=Date.now();save();sync()};
 
 /* ---------- staff: analytics, computed from tickets and recorded chat events ---------- */
 let anPer='all',anItems=[];

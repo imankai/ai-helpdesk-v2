@@ -239,8 +239,13 @@ API (interactive documentation: https://helpdesk-v2-api-7ct2.onrender.com/docs):
 | `GET /api/kb` | everyone with a token (visitors too) | published knowledge base entries with their active version; staff: all entries with every version and the log |
 | `POST /api/kb`, `PUT /api/kb/{id}` | staff | create / edit an entry; saved only with EN, KK and RU texts; every create or edit adds a version with author and date |
 | `POST /api/kb/{id}/archive`, `/restore`, `/rollback` | staff | status changes and rollback to the previous version, each logged with author and date |
+| `POST /api/events` | everyone with a token | question log entry (`q`), Helpful / Not helpful rating (`fb`), AI result (`ai`) or "Talk to staff" (`esc`); e-mail addresses and long numbers are removed |
+| `PATCH /api/events/{id}` | the author | change your own vote or add a comment |
+| `GET /api/events` | staff | the log and ratings **without names or IDs** (for Analytics and the Review queue) |
+| `POST /api/events/{id}/review` | staff | mark a "Not helpful" rating as reviewed |
+| `GET /api/analytics?period=today\|7\|30\|all` | staff | aggregated counts only (questions by topic, unanswered questions, ratings, escalations, AI results) |
 
-**Data on the server and in the browser.** While signed in to the server, tickets, live chats and the knowledge base come from the database; the browser keeps its own copy in `localStorage` for the offline mode. Room bookings, appointments, notifications and the other features still live only in `localStorage`.
+**Data on the server and in the browser.** While signed in to the server, tickets, live chats, the knowledge base and the question log / ratings come from the database; the browser keeps its own copy in `localStorage` for the offline mode. Room bookings, appointments, notifications and the other features still live only in `localStorage`.
 
 ### Database tables (for the E/R diagram)
 
@@ -253,8 +258,9 @@ API (interactive documentation: https://helpdesk-v2-api-7ct2.onrender.com/docs):
 | `kb_entries` | id (text, e.g. `reg`), kind (faq / office / event / club / teacher / place), intent, status (published / archived), vn (active version), position, created_at, updated_at | |
 | `kb_versions` | id, entry_id, n, act (create / edit), author, created_at, cat, src, q (JSON: EN/KK/RU titles), a (JSON: EN/KK/RU texts), x (JSON: event / club / teacher fields) | entry_id → kb_entries.id (cascade); unique (entry_id, n) |
 | `kb_log` | id, entry_id, act (archive / restore / rollback), author, from_n, to_n, created_at | entry_id → kb_entries.id (cascade) |
+| `events` | id, kind (q / fb / ai / esc), intent, text, up, question, answer, comment, ai_result, role, owner, reviewed_at, created_at, updated_at | owner = users.login or a visitor token id (only for "my rating" and Delete history; never returned) |
 
-Tables are created at start-up if they do not exist (`create_all`, no migrations; existing tables are never changed). **Each table is seeded on its own, only while it is empty**, so new tables get their demo data on a database that already has users and tickets; running the server again adds nothing. The knowledge base seed comes from `backend/seed_data/kb.json`, exported from the front end's own demo data by `backend/tools/export_seed.html` (open it from a web server at the repository root and save each block to the file named above it). Re-export it when the front end's demo knowledge base changes.
+Tables are created at start-up if they do not exist (`create_all`, no migrations; existing tables are never changed). **Each table is seeded on its own, only while it is empty**, so new tables get their demo data on a database that already has users and tickets; running the server again adds nothing. The knowledge base and event log seeds come from `backend/seed_data/kb.json` and `events.json`, exported from the front end's own demo data by `backend/tools/export_seed.html` (open it from a web server at the repository root and save each block to the file named above it). Re-export them when the front end's demo data changes.
 
 **Server asleep.** A free Render service sleeps after about 15 minutes without requests and needs up to a minute to wake up. The page shows "Server is waking up…" for up to 60 s; if the server still does not answer, the site works in this browser (localStorage, `nlu.js`). A Neon database also wakes up in 1–2 s after idling: the server uses `pool_pre_ping`, `pool_recycle=300`, a 15 s connect timeout and retries at start-up.
 

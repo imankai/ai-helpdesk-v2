@@ -75,17 +75,18 @@ const HDAPI=(()=>{
   function attach(){const t=tok();
     if(attached||!t||!U||state==='offline'||(U.role==='guest'?t.role!=='guest':t.sub!==U.login))return false;
     attached=true;srvKeep={};SRV_KEYS.forEach(k=>{srvKeep[k]=st[k]});
-    /* until the server answers: no tickets or chats; the knowledge base keeps a copy of the local one so the bot can answer */
-    st.tickets=[];st.live=[];st.kb=JSON.parse(JSON.stringify(st.kb||[]));
+    /* until the server answers: no tickets, chats or log; the knowledge base keeps a copy of the local one so the bot can answer */
+    st.tickets=[];st.live=[];st.events=[];st.kb=JSON.parse(JSON.stringify(st.kb||[]));
     refresh();wsOpen();return true}
   function detach(){wsClose();outbox=[];if(!attached)return;attached=false;
     if(srvKeep){SRV_KEYS.forEach(k=>{st[k]=srvKeep[k]});srvKeep=null}}
   async function refresh(){
     if(!await start())return attached&&fail();
-    try{const t=tok(),[tk,ls,kb]=await Promise.all([t&&t.role!=='guest'?req('GET','/api/tickets'):null,req('GET','/api/chat/sessions'),req('GET','/api/kb')]);
+    try{const t=tok(),[tk,ls,kb,ev]=await Promise.all([t&&t.role!=='guest'?req('GET','/api/tickets'):null,req('GET','/api/chat/sessions'),req('GET','/api/kb'),t&&t.role==='staff'?req('GET','/api/events'):null]);
       if(!attached)return;
       if(tk)st.tickets=tk;
       st.kb=kbToday(kb);
+      if(ev)st.events=ev;                   /* staff: the log without names or IDs, for Analytics and Review */
       const seen=ss.get('hd-seen')||{};
       st.live=ls.map(c=>liveMap(c,seen[c.id]!=null?seen[c.id]:c.msgs.length));
       if(liveMine()&&!mode)mode='live';      /* an open live chat continues after a reload */
@@ -120,6 +121,11 @@ const HDAPI=(()=>{
   function wsSend(o){if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true}
     if(!attached)return false;if(o.type!=='ping')outbox.push(o);return true}
 
+  /* an event from the server: staff keep the list for Analytics; for others it is not kept in the browser */
+  function evPut(e){if(e&&U&&U.role==='staff'){const i=st.events.findIndex(x=>x.id===e.id);if(i>=0)st.events[i]=e;else st.events.push(e);save()}return e}
+  /* a log entry or rating; without an answer the server is treated as gone and the entry is kept in this browser instead */
+  function evAdd(local,body){return req('POST','/api/events',body).then(evPut).catch(e=>{
+    if(e&&e.net){fail();if(local){st.events.push(Object.assign({uid:U&&U.role!=='guest'?U.login:null},local));save()}}return null})}
   /* a knowledge base entry from the server replaces the local one (or is added) */
   function kbPut(e){const i=st.kb.findIndex(x=>x.id===e.id);if(i>=0)st.kb[i]=e;else st.kb.push(e);save();return e}
 
@@ -132,6 +138,9 @@ const HDAPI=(()=>{
     patchTicket:(n,o)=>req('PATCH','/api/tickets/'+n,o).then(t=>{tkPut(t);save();return t}),
     rateTicket:(n,o)=>req('POST','/api/tickets/'+n+'/rating',o).then(t=>{tkPut(t);save();return t}),
     /* knowledge base (staff): the server checks the three languages and the fields again and keeps every version */
+    /* question log and feedback */
+    evAdd,evEdit:(id,o)=>req('PATCH','/api/events/'+id,o).then(evPut).catch(()=>null),
+    evReview:id=>req('POST','/api/events/'+id+'/review').then(evPut),
     kbCreate:d=>req('POST','/api/kb',d).then(kbPut),
     kbEdit:(id,d)=>req('PUT','/api/kb/'+encodeURIComponent(id),d).then(kbPut),
     kbAct:(id,act)=>req('POST','/api/kb/'+encodeURIComponent(id)+'/'+act).then(kbPut),

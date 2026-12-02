@@ -4,7 +4,7 @@ Works with PostgreSQL and SQLite: JSON columns use the generic JSON type, times 
 """
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db import Base
@@ -128,3 +128,26 @@ class KbLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     entry: Mapped[KbEntry] = relationship(back_populates="log")
+
+
+# ---------- event log and feedback (Analytics, Review queue) ----------
+class Event(Base):
+    """One entry of the question log or feedback. kind: q = a question and the topic it was routed to, fb = a Helpful /
+    Not helpful rating (with the question, the answer and a comment), ai = the result of an AI call, esc = "Talk to staff".
+    owner (the token's sub) is used only for "my own rating" and Delete history; it is never returned by the API."""
+    __tablename__ = "events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(8), index=True)                 # q | fb | ai | esc
+    intent: Mapped[str | None] = mapped_column(String(64), nullable=True)    # q: the topic / knowledge base entry ("fb" = not understood)
+    text: Mapped[str | None] = mapped_column(Text, nullable=True)            # q: the question, only when it was not understood
+    up: Mapped[bool | None] = mapped_column(Boolean, nullable=True)          # fb: True = Helpful
+    question: Mapped[str | None] = mapped_column(Text, nullable=True)        # fb
+    answer: Mapped[str | None] = mapped_column(Text, nullable=True)          # fb
+    comment: Mapped[str | None] = mapped_column(Text, nullable=True)         # fb
+    ai_result: Mapped[str | None] = mapped_column(String(16), nullable=True) # ai: answer | unknown | fallback
+    role: Mapped[str | None] = mapped_column(String(16), nullable=True)      # student | staff | guest
+    owner: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

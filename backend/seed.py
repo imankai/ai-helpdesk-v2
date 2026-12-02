@@ -1,5 +1,5 @@
 """Demo data: users 24010301-24010306 and staff (password demo123, stored only as a bcrypt hash), the demo tickets of app.js
-and, from backend/seed_data/*.json (exported from the front end), the knowledge base. Everything is fictional.
+and, from backend/seed_data/*.json (exported from the front end), the knowledge base and the event log. Everything is fictional.
 
     python seed.py          creates the tables and seeds an empty database
     python seed.py --reset  drops all tables first (demo data only!)
@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 import models  # noqa: F401 - registers the tables
 from db import Base, SessionLocal, engine
-from models import KbEntry, KbVersion, Ticket, User
+from models import Event, KbEntry, KbVersion, Ticket, User
 from security import hash_password
 
 log = logging.getLogger("helpdesk.seed")
@@ -109,8 +109,22 @@ def seed_kb(db: Session) -> int:
     return len(entries)
 
 
+def seed_events(db: Session) -> int:
+    """Demo question log and ratings for Analytics and the Review queue (front end: seedEvents)."""
+    if not _empty(db, Event):
+        return 0
+    now = datetime.now(timezone.utc)
+    rows = load_seed("events")
+    for e in rows:
+        at = _at(now, e["at"])
+        db.add(Event(kind=e["k"], intent=e.get("i"), text=e.get("t"), up=e.get("v"), question=e.get("q"), answer=e.get("a"),
+                     comment=e.get("c"), ai_result=e.get("r"), role=e.get("role") or ("student" if e.get("uid") else "guest"),
+                     owner=e.get("uid"), reviewed_at=_at(now, e["rev"]) if e.get("rev") else None, created_at=at, updated_at=at))
+    return len(rows)
+
+
 # one seeder per table: each runs only while its own table is empty (the production database already has users and tickets)
-SEEDERS = [("users", seed_users), ("tickets", seed_tickets), ("kb_entries", seed_kb)]
+SEEDERS = [("users", seed_users), ("tickets", seed_tickets), ("kb_entries", seed_kb), ("events", seed_events)]
 
 
 def seed_all() -> dict[str, int]:

@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import db
-from routers import ai, auth, chat, kb, tickets
+from routers import ai, auth, chat, events, kb, tickets
 from security import allowed_origins
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -135,4 +135,5 @@ app.include_router(auth.router)
 app.include_router(tickets.router)
 app.include_router(chat.router)
 app.include_router(kb.router)
+app.include_router(events.router)
 app.include_router(ai.router)

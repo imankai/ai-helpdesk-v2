@@ -420,15 +420,23 @@ function markAbsence(uid,code){const m=st.att[uid]=st.att[uid]||{};m[code]=(m[co
 /* visitors are anonymous: no ID is stored with their questions or ratings */
 const uidOf=()=>U&&U.role!=='guest'?U.login:null;
 /* staff questions in Test assistant are not real demand, so they stay out of Analytics */
-function logQ(i,t){if(U&&U.role==='staff')return;const e={k:'q',i,at:Date.now(),uid:uidOf()};if(t)e.t=t.slice(0,200);st.events.push(e);save()}
+function logQ(i,t){if(U&&U.role==='staff')return;const e={k:'q',i,at:Date.now(),uid:uidOf()};if(t)e.t=t.slice(0,200);
+  if(srvOn())return HDAPI.evAdd(e,{kind:'q',intent:i,text:e.t});        /* v2: the server keeps the log (without names) */
+  st.events.push(e);save()}
 /* a rating keeps the question, the bot answer and the time; the comment is added later */
 /* looked up by id, because another tab may replace st in the meantime */
 const fbFind=f=>f._id&&st.events.find(e=>e.id===f._id);
-function fbEvent(f,up){const e=fbFind(f);
+function fbEvent(f,up){
+  /* v2: the rating is stored on the server; f._sid is its server id, f._p the pending request (a second click waits for it) */
+  if(srvOn())return void(f._p=(f._p||Promise.resolve()).then(()=>f._sid?HDAPI.evEdit(f._sid,{up}):HDAPI.evAdd({id:f._id=Date.now()+'-'+Math.random().toString(36).slice(2,6),k:'fb',v:up,at:Date.now(),role:U.role,q:f._q,a:f._a,c:''},{kind:'fb',up,question:f._q,answer:f._a}).then(r=>{if(r)f._sid=r.id}))
+    .then(()=>{if(U&&U.role==='staff')sync()}));
+  const e=fbFind(f);
   if(e){e.v=up;e.at=Date.now();delete e.rev}
   else st.events.push({id:f._id=Date.now()+'-'+Math.random().toString(36).slice(2,6),k:'fb',v:up,at:Date.now(),role:U.role,uid:uidOf(),q:f._q,a:f._a,c:''});
   save();if(U.role==='staff')sync()}        /* staff see their own rating in the Review queue right away */
-function fbComment(f,c){const e=fbFind(f);if(e){e.c=c;save();if(U.role==='staff')sync()}}
+function fbComment(f,c){
+  if(srvOn())return void(f._p=(f._p||Promise.resolve()).then(()=>f._sid&&HDAPI.evEdit(f._sid,{comment:c})).then(()=>{if(U&&U.role==='staff')sync()}));
+  const e=fbFind(f);if(e){e.c=c;save();if(U.role==='staff')sync()}}
 const isMine=t=>t.uid===U.login;
 /* conversation history (US23): students and staff (Test assistant) only; a visitor's chat is never stored */
 const histOn=()=>!!U&&(U.role==='student'||U.role==='staff');
@@ -465,7 +473,7 @@ const avatar=n=>{const a=Object.values(ACCOUNTS).find(x=>x.name===n);
   return '<span class="av sm" style="background:'+(a?a.color:'#5a6a80')+';color:#fff">'+esc(a?a.ini:n.split(/[ .]/).map(s=>s[0]).join('').slice(0,2).toUpperCase())+'</span>'};
 /* v2 server (api.js): while signed in to the server, the parts of st in SRV_KEYS hold the server's data and srvKeep the browser's
    own copies, which are what is saved in localStorage (so the offline mode keeps working and other tabs are not overwritten) */
-const SRV_KEYS=['tickets','live','kb'];
+const SRV_KEYS=['tickets','live','kb','events'];
 let srvKeep=null;
 const srvOn=()=>!!srvKeep;
 const stSwap=s=>{if(srvKeep){SRV_KEYS.forEach(k=>{srvKeep[k]=s[k];s[k]=st[k]})}return s};
@@ -1252,7 +1260,7 @@ function book(d,L){stFresh();const S=T[L],ts=d.getTime();
 /* "Talk to staff" (US4, US26): within the Help Desk live chat hours the student joins the queue of the staff Live chats section
    with the conversation so far; outside them the student gets a ticket instead */
 function human(L){if(!liveWho())return guestOnly(L);
-  st.events.push({k:'esc',at:Date.now()});save();      /* counted as an escalation in Analytics */
+  if(srvOn())HDAPI.evAdd({k:'esc',at:Date.now()},{kind:'esc'});else{st.events.push({k:'esc',at:Date.now()});save()}      /* counted as an escalation in Analytics */
   if(!liveOn()){bot({text:trL('lc.off',L,{a:LIVE_H.open+':00',b:LIVE_H.close+':00'})},L);return startTicket(L)}
   /* v2: the session is created on the server; staff see it at once (WebSocket) */
   if(srvOn()){HDAPI.liveStart(L,liveHist()).then(()=>{mode='live';sync();bot({text:trL('lc.queue',L),acts:[[trL('lc.end',L),()=>liveEnd(L)]]},L)})
