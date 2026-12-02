@@ -1,0 +1,2270 @@
+[
+ {
+  "id": "reg",
+  "kind": "faq",
+  "intent": "reg",
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "reg",
+    "src": "reg",
+    "q": {
+     "en": [
+      "How do I register for courses?"
+     ],
+     "kk": [
+      "Курстарға қалай тіркелемін?"
+     ],
+     "ru": [
+      "Как зарегистрироваться на курсы?"
+     ]
+    },
+    "a": {
+     "en": "Registration for Spring 2027 is open 30.11–07.12.2026 in Student Portal → Registration. Holds and missing prerequisites block registration. Ask the assistant to check yours.",
+     "kk": "Көктемгі 2027 семестрге тіркелу 30.11–07.12.2026 аралығында Student Portal → Registration бөлімінде өтеді. Шектеулер мен орындалмаған пререквизиттер тіркелуге кедергі келтіреді. Өзіңіздікін тексеру үшін көмекшіден сұраңыз.",
+     "ru": "Регистрация на весну 2027 открыта 30.11–07.12.2026 в Student Portal → Registration. Блокировки и невыполненные пререквизиты мешают регистрации. Попросите ассистента проверить ваши."
+    }
+   }
+  ]
+ },
+ {
+  "id": "adddrop",
+  "kind": "faq",
+  "intent": "adddrop",
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "reg",
+    "src": "cal",
+    "q": {
+     "en": [
+      "When is the add/drop deadline?"
+     ],
+     "kk": [
+      "Add/drop мерзімі қашан?"
+     ],
+     "ru": [
+      "Когда заканчивается add/drop?"
+     ]
+    },
+    "a": {
+     "en": "Add/drop for Spring 2027 closes on 23.01.2027.",
+     "kk": "2027 көктемгі семестрде пәндерді қосу/алып тастау 23.01.2027 күні жабылады.",
+     "ru": "Add/drop на весну 2027 закрывается 23.01.2027."
+    }
+   }
+  ]
+ },
+ {
+  "id": "sched",
+  "kind": "faq",
+  "intent": "sched",
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "reg",
+    "src": "portal",
+    "q": {
+     "en": [
+      "Where is my class schedule?"
+     ],
+     "kk": [
+      "Сабақ кестесі қайда?"
+     ],
+     "ru": [
+      "Где моё расписание?"
+     ]
+    },
+    "a": {
+     "en": "Your class schedule is in the Student Portal → My schedule.",
+     "kk": "Сабақ кестеңіз Student Portal → My schedule бөлімінде.",
+     "ru": "Ваше расписание — в Student Portal → My schedule."
+    }
+   }
+  ]
+ },
+ {
+  "id": "pay",
+  "kind": "faq",
+  "intent": "bill",
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "pay",
+    "src": "bill",
+    "q": {
+     "en": [
+      "Where can I see my tuition balance and payment deadline?"
+     ],
+     "kk": [
+      "Оқу ақысы бойынша қалдық пен төлем мерзімін қайдан көремін?"
+     ],
+     "ru": [
+      "Где посмотреть долг за обучение и срок оплаты?"
+     ]
+    },
+    "a": {
+     "en": "Your balance and payment deadline are shown in Billing and on the Home page. Ask the assistant for your exact balance.",
+     "kk": "Қалдық пен төлем мерзімі Billing бөлімінде және Басты бетте көрсетіледі. Нақты қалдықты көмекшіден сұраңыз.",
+     "ru": "Баланс и срок оплаты показаны в разделе Billing и на главной странице. Точную сумму спросите у ассистента."
+    }
+   }
+  ]
+ },
+ {
+  "id": "grant",
+  "kind": "faq",
+  "intent": "bill",
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "grant",
+    "src": "bill",
+    "q": {
+     "en": [
+      "What do I need to keep my state grant?"
+     ],
+     "kk": [
+      "Мемлекеттік грантты сақтау үшін не қажет?"
+     ],
+     "ru": [
+      "Что нужно, чтобы сохранить государственный грант?"
+     ]
+    },
+    "a": {
+     "en": "While you study on a state grant, tuition is covered. It is important not to have academic debts. For details, contact the Student Service Center: 8 (727) 000-00-00 · ssc@university.demo.",
+     "kk": "Мемлекеттік гранттағы оқу ақысы жабылған. Академиялық қарыздардың болмауы маңызды. Толығырақ: Студенттерге қызмет көрсету орталығы: 8 (727) 000-00-00 · ssc@university.demo.",
+     "ru": "Пока вы учитесь на государственном гранте, обучение покрыто. Важно не иметь академических задолженностей. Подробности: Центр обслуживания студентов: 8 (727) 000-00-00 · ssc@university.demo."
+    }
+   }
+  ]
+ },
+ {
+  "id": "pw",
+  "kind": "faq",
+  "intent": "pw",
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "it",
+    "src": "it",
+    "q": {
+     "en": [
+      "I forgot my password"
+     ],
+     "kk": [
+      "Құпиясөзімді ұмыттым"
+     ],
+     "ru": [
+      "Я забыл пароль"
+     ]
+    },
+    "a": {
+     "en": "Open the Student Portal and click “Forgot password”.\nOpen the link sent to your university email.\nSet a new password and log in again.",
+     "kk": "Student Portal-да «Forgot password» батырмасын басыңыз.\nУниверситеттік поштаңызға келген сілтемені ашыңыз.\nЖаңа құпиясөз орнатып, қайта кіріңіз.",
+     "ru": "В Student Portal нажмите «Forgot password».\nОткройте ссылку из письма на университетскую почту.\nЗадайте новый пароль и войдите снова."
+    }
+   }
+  ]
+ },
+ {
+  "id": "wifi",
+  "kind": "faq",
+  "intent": "wifi",
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "it",
+    "src": "it",
+    "q": {
+     "en": [
+      "Wi-Fi does not connect"
+     ],
+     "kk": [
+      "Wi-Fi қосылмайды"
+     ],
+     "ru": [
+      "Wi-Fi не подключается"
+     ]
+    },
+    "a": {
+     "en": "Choose the “University-WiFi” network.\nLog in with your student ID and portal password.\nIf it fails, forget the network and connect again.",
+     "kk": "«University-WiFi» желісін таңдаңыз.\nСтуденттік ID және порталдың құпиясөзімен кіріңіз.\nҚосылмаса, желіні ұмытып, қайта қосылыңыз.",
+     "ru": "Выберите сеть «University-WiFi».\nВойдите со студенческим ID и паролем от портала.\nЕсли не подключается, забудьте сеть и подключитесь заново."
+    }
+   }
+  ]
+ },
+ {
+  "id": "portal",
+  "kind": "faq",
+  "intent": "portal",
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "it",
+    "src": "it",
+    "q": {
+     "en": [
+      "I can't log in to the portal"
+     ],
+     "kk": [
+      "Порталға кіре алмай жүрмін"
+     ],
+     "ru": [
+      "Не могу войти в портал"
+     ]
+    },
+    "a": {
+     "en": "Clear your browser cache.\nReset your password on the official IT page.\nLog in again.",
+     "kk": "Браузер кэшін тазалаңыз.\nҚұпиясөзді ресми IT бетінде қалпына келтіріңіз.\nҚайта кіріңіз.",
+     "ru": "Очистите кэш браузера.\nСбросьте пароль на официальной странице IT.\nВойдите снова."
+    }
+   }
+  ]
+ },
+ {
+  "id": "hours",
+  "kind": "faq",
+  "intent": "hours",
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "off",
+    "src": "ssc",
+    "q": {
+     "en": [
+      "What are the Student Service Center hours?"
+     ],
+     "kk": [
+      "Студенттерге қызмет көрсету орталығының жұмыс уақыты қандай?"
+     ],
+     "ru": [
+      "Когда работает Центр обслуживания студентов?"
+     ]
+    },
+    "a": {
+     "en": "Student Service Center: Mon–Fri 9:00–18:00, room H204.",
+     "kk": "Студенттерге қызмет көрсету орталығы: дс–жм 9:00–18:00, H204 бөлме.",
+     "ru": "Центр обслуживания студентов: пн–пт 9:00–18:00, кабинет H204."
+    }
+   }
+  ]
+ },
+ {
+  "id": "offices",
+  "kind": "faq",
+  "intent": "offices",
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "off",
+    "src": "ssc",
+    "q": {
+     "en": [
+      "Which office should I contact?"
+     ],
+     "kk": [
+      "Қай бөлімге хабарласу керек?"
+     ],
+     "ru": [
+      "В какой отдел обращаться?"
+     ]
+    },
+    "a": {
+     "en": "Registrar: courses, certificates, transcripts. IT Support: accounts, Wi-Fi, portal. Finance: payments and billing. Student Affairs: dormitory places and student life. Housing Office: dormitory repairs and room changes. Dean's Office: teachers, courses and academic questions.",
+     "kk": "Registrar: пәндер, анықтамалар, транскрипт. IT Support: аккаунттар, Wi-Fi, портал. Finance: төлемдер. Student Affairs: жатақханадағы орын және студенттік өмір. Housing Office: жатақханадағы жөндеу және бөлме ауыстыру. Деканат: оқытушылар, курстар және академиялық сұрақтар.",
+     "ru": "Registrar: курсы, справки, транскрипт. IT Support: аккаунты, Wi-Fi, портал. Finance: платежи. Student Affairs: места в общежитии и студенческая жизнь. Housing Office: ремонт в общежитии и смена комнаты. Деканат: преподаватели, курсы и академические вопросы."
+    }
+   }
+  ]
+ },
+ {
+  "id": "registrar",
+  "kind": "office",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "off",
+    "src": "ssc",
+    "q": {
+     "en": [
+      "What does the Registrar do?",
+      "Registrar office"
+     ],
+     "kk": [
+      "Registrar не істейді?",
+      "Registrar бөлімі"
+     ],
+     "ru": [
+      "Чем занимается Registrar?",
+      "Отдел Registrar"
+     ]
+    },
+    "a": {
+     "en": "Registrar handles course registration, enrollment certificates and transcripts. Send a request with a Help Desk ticket (office: Registrar) or contact the Student Service Center: 8 (727) 000-00-00 · ssc@university.demo.",
+     "kk": "Registrar курстарға тіркелу, оқу орнынан анықтама және транскрипт мәселелерімен айналысады. Help Desk арқылы өтінім жіберіңіз (бөлім: Registrar) немесе Студенттерге қызмет көрсету орталығына хабарласыңыз: 8 (727) 000-00-00 · ssc@university.demo.",
+     "ru": "Registrar занимается регистрацией на курсы, справками с места учёбы и транскриптами. Отправьте заявку через Help Desk (отдел: Registrar) или обратитесь в Центр обслуживания студентов: 8 (727) 000-00-00 · ssc@university.demo."
+    }
+   }
+  ]
+ },
+ {
+  "id": "itsupport",
+  "kind": "office",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "off",
+    "src": "ssc",
+    "q": {
+     "en": [
+      "What does IT Support do?",
+      "IT Support office"
+     ],
+     "kk": [
+      "IT Support не істейді?",
+      "IT Support бөлімі"
+     ],
+     "ru": [
+      "Чем занимается IT Support?",
+      "Отдел IT Support"
+     ]
+    },
+    "a": {
+     "en": "IT Support helps with university accounts, passwords, Wi-Fi and the Student Portal. Try the self-help steps in the chat first; if they do not help, create a ticket for IT Support.",
+     "kk": "IT Support университет аккаунттары, құпиясөз, Wi-Fi және Student Portal бойынша көмектеседі. Алдымен чаттағы нұсқаулықты қолданып көріңіз; көмектеспесе, IT Support-қа өтінім ашыңыз.",
+     "ru": "IT Support помогает с университетскими аккаунтами, паролями, Wi-Fi и Student Portal. Сначала попробуйте шаги самопомощи в чате; если не помогло, создайте заявку в IT Support."
+    }
+   }
+  ]
+ },
+ {
+  "id": "finance",
+  "kind": "office",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "off",
+    "src": "ssc",
+    "q": {
+     "en": [
+      "What does the Finance office do?",
+      "Finance office"
+     ],
+     "kk": [
+      "Finance бөлімі не істейді?",
+      "Finance бөлімі"
+     ],
+     "ru": [
+      "Чем занимается отдел Finance?",
+      "Отдел Finance"
+     ]
+    },
+    "a": {
+     "en": "Finance handles tuition payments, billing questions and payment deadlines. Ask the assistant for your balance or create a ticket for Finance.",
+     "kk": "Finance оқу ақысын төлеу, есепшот сұрақтары және төлем мерзімдерімен айналысады. Қалдықты көмекшіден сұраңыз немесе Finance-қа өтінім ашыңыз.",
+     "ru": "Finance занимается оплатой обучения, вопросами по счетам и сроками оплаты. Спросите у ассистента свой баланс или создайте заявку в Finance."
+    }
+   }
+  ]
+ },
+ {
+  "id": "housing",
+  "kind": "office",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "off",
+    "src": "ssc",
+    "q": {
+     "en": [
+      "What does the Housing Office do?",
+      "Housing Office"
+     ],
+     "kk": [
+      "Housing Office не істейді?",
+      "Housing Office бөлімі"
+     ],
+     "ru": [
+      "Чем занимается Housing Office?",
+      "Отдел Housing Office"
+     ]
+    },
+    "a": {
+     "en": "The Housing Office handles dormitory repairs, room changes and other housing requests of students who live on campus. If you live in a dormitory, describe the problem in the chat and the assistant creates a housing request.",
+     "kk": "Housing Office кампуста тұратын студенттердің жатақханадағы жөндеу, бөлме ауыстыру және басқа тұрғын үй өтінімдерімен айналысады. Жатақханада тұрсаңыз, мәселені чатта жазыңыз, көмекші өтінім жасайды.",
+     "ru": "Housing Office занимается ремонтом в общежитиях, сменой комнаты и другими жилищными заявками студентов, живущих на кампусе. Если вы живёте в общежитии, опишите проблему в чате, и ассистент создаст заявку."
+    }
+   }
+  ]
+ },
+ {
+  "id": "affairs",
+  "kind": "office",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "off",
+    "src": "ssc",
+    "q": {
+     "en": [
+      "What does Student Affairs do?",
+      "Student Affairs office",
+      "Who can help with a lost student ID?",
+      "Replace a student ID card"
+     ],
+     "kk": [
+      "Student Affairs не істейді?",
+      "Student Affairs бөлімі",
+      "Студенттік билетті жоғалтсам, кімге хабарласу керек?",
+      "Студенттік билетті қалпына келтіру"
+     ],
+     "ru": [
+      "Чем занимается Student Affairs?",
+      "Отдел Student Affairs",
+      "К кому обратиться, если потерял студенческий билет?",
+      "Восстановить студенческий билет"
+     ]
+    },
+    "a": {
+     "en": "Student Affairs handles dormitory places, student ID cards and student life questions. If you lost your ID card, first report it in the chat: it may have been handed in to the Security Office. Create a ticket for Student Affairs or contact the Student Service Center: 8 (727) 000-00-00 · ssc@university.demo.",
+     "kk": "Student Affairs жатақхана орындары, студенттік билет және студенттік өмір сұрақтарымен айналысады. Студенттік билетіңізді жоғалтсаңыз, алдымен чатта хабарлаңыз: оны күзет қызметіне тапсырған болуы мүмкін. Student Affairs-қа өтінім ашыңыз немесе Студенттерге қызмет көрсету орталығына хабарласыңыз: 8 (727) 000-00-00 · ssc@university.demo.",
+     "ru": "Student Affairs занимается местами в общежитии, студенческими билетами и вопросами студенческой жизни. Если вы потеряли студенческий билет, сначала сообщите об этом в чате: его могли сдать в службу безопасности. Создайте заявку в Student Affairs или обратитесь в Центр обслуживания студентов: 8 (727) 000-00-00 · ssc@university.demo."
+    }
+   }
+  ]
+ },
+ {
+  "id": "security",
+  "kind": "office",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "off",
+    "src": "ssc",
+    "q": {
+     "en": [
+      "What does the Security Office do?",
+      "Security Office"
+     ],
+     "kk": [
+      "Күзет қызметі не істейді?",
+      "Күзет қызметі"
+     ],
+     "ru": [
+      "Чем занимается служба безопасности?",
+      "Служба безопасности"
+     ]
+    },
+    "a": {
+     "en": "The Security Office keeps the campus safe and runs the Lost & Found desk: hand in things you found there and collect your lost items with an ID. To report a lost item, write in the chat, for example “I lost a black backpack in the canteen yesterday”.",
+     "kk": "Күзет қызметі кампустағы қауіпсіздікті қамтамасыз етеді және Lost & Found бөлімін жүргізеді: тапқан заттарыңызды сонда тапсырыңыз, жоғалған заттарыңызды жеке куәлікпен алып кетіңіз. Жоғалған зат туралы хабарлау үшін чатқа жазыңыз, мысалы: «Кеше асханада қара рюкзагымды жоғалттым».",
+     "ru": "Служба безопасности следит за безопасностью кампуса и ведёт Lost & Found (бюро находок): сдавайте туда найденные вещи и забирайте потерянные по удостоверению. Чтобы сообщить о потере, напишите в чат, например: «Вчера потерял чёрный рюкзак в столовой»."
+    }
+   }
+  ]
+ },
+ {
+  "id": "deans",
+  "kind": "office",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "off",
+    "src": "ssc",
+    "q": {
+     "en": [
+      "What does the Dean's Office do?",
+      "Dean's Office",
+      "Dean's Office contacts"
+     ],
+     "kk": [
+      "Деканат не істейді?",
+      "Деканат",
+      "Деканат байланыстары"
+     ],
+     "ru": [
+      "Чем занимается деканат?",
+      "Деканат",
+      "Контакты деканата"
+     ]
+    },
+    "a": {
+     "en": "The Dean's Office handles academic questions of the faculty: teachers and courses, academic leave, exam re-takes and transfers. Come during office hours or write an email.",
+     "kk": "Деканат факультеттің академиялық мәселелерімен айналысады: оқытушылар мен курстар, академиялық демалыс, емтиханды қайта тапсыру және ауысу. Жұмыс уақытында келіңіз немесе электрондық хат жазыңыз.",
+     "ru": "Деканат занимается академическими вопросами факультета: преподаватели и курсы, академический отпуск, пересдачи и переводы. Приходите в часы работы или напишите на почту."
+    }
+   }
+  ]
+ },
+ {
+  "id": "ev-ai",
+  "kind": "event",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "ev",
+    "q": {
+     "en": [
+      "Guest Lecture: AI in Everyday Life",
+      "guest lecture"
+     ],
+     "kk": [
+      "Қонақ дәрісі: Күнделікті өмірдегі жасанды интеллект",
+      "қонақ дәрісі"
+     ],
+     "ru": [
+      "Гостевая лекция: ИИ в повседневной жизни",
+      "гостевая лекция"
+     ]
+    },
+    "a": {
+     "en": "An open lecture about how AI tools help with study, work and daily life, followed by questions from the audience. Open to students, staff and visitors.",
+     "kk": "Жасанды интеллект құралдарының оқуға, жұмысқа және күнделікті өмірге қалай көмектесетіні туралы ашық дәріс, соңында сұрақ-жауап. Студенттерге, қызметкерлерге және қонақтарға ашық.",
+     "ru": "Открытая лекция о том, как инструменты ИИ помогают в учёбе, работе и повседневной жизни, после неё — вопросы из зала. Открыта для студентов, сотрудников и гостей."
+    },
+    "x": {
+     "rel": 0,
+     "a": "17:00",
+     "b": "18:30",
+     "place": "A1"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ev-python",
+  "kind": "event",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "ev",
+    "q": {
+     "en": [
+      "Python Workshop for Beginners",
+      "Python workshop",
+      "python"
+     ],
+     "kk": [
+      "Бастаушыларға арналған Python шеберханасы",
+      "Python шеберханасы"
+     ],
+     "ru": [
+      "Воркшоп по Python для начинающих",
+      "воркшоп по Python",
+      "питон"
+     ]
+    },
+    "a": {
+     "en": "A hands-on introduction to Python: variables, loops and a small project. Bring a laptop; no experience needed.",
+     "kk": "Python тіліне практикалық кіріспе: айнымалылар, циклдер және шағын жоба. Ноутбук ала келіңіз; тәжірибе қажет емес.",
+     "ru": "Практическое введение в Python: переменные, циклы и небольшой проект. Возьмите ноутбук; опыт не нужен."
+    },
+    "x": {
+     "rel": 1,
+     "a": "16:00",
+     "b": "18:00",
+     "place": "library"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ev-hack",
+  "kind": "event",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "ev",
+    "q": {
+     "en": [
+      "Campus Hackathon",
+      "hackathon"
+     ],
+     "kk": [
+      "Кампус хакатоны",
+      "хакатон"
+     ],
+     "ru": [
+      "Хакатон на кампусе",
+      "хакатон"
+     ]
+    },
+    "a": {
+     "en": "A one-day team hackathon: build a prototype that makes student life easier. Teams of 3–4 people; lunch is provided.",
+     "kk": "Бір күндік командалық хакатон: студенттік өмірді жеңілдететін прототип жасаңыз. Командада 3–4 адам; түскі ас беріледі.",
+     "ru": "Однодневный командный хакатон: создайте прототип, который упростит студенческую жизнь. Команды по 3–4 человека; обед предоставляется."
+    },
+    "x": {
+     "rel": 2,
+     "a": "10:00",
+     "b": "18:00",
+     "place": "I210"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ev-career",
+  "kind": "event",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "ev",
+    "q": {
+     "en": [
+      "Career Fair: IT Companies",
+      "career fair",
+      "job fair"
+     ],
+     "kk": [
+      "Мансап жәрмеңкесі: IT компаниялар",
+      "мансап жәрмеңкесі",
+      "бос жұмыс орындары"
+     ],
+     "ru": [
+      "Ярмарка вакансий: IT-компании",
+      "ярмарка вакансий",
+      "ярмарка"
+     ]
+    },
+    "a": {
+     "en": "Meet IT companies that offer internships and junior positions. Bring your CV.",
+     "kk": "Тағылымдама және бастапқы лауазымдар ұсынатын IT компаниялармен танысыңыз. Түйіндемеңізді ала келіңіз.",
+     "ru": "Познакомьтесь с IT-компаниями, которые предлагают стажировки и позиции junior. Возьмите резюме."
+    },
+    "x": {
+     "rel": 4,
+     "a": "11:00",
+     "b": "15:00",
+     "place": "sdulife"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ev-movie",
+  "kind": "event",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "ev",
+    "q": {
+     "en": [
+      "Friday Movie Night",
+      "movie night",
+      "movie"
+     ],
+     "kk": [
+      "Жұма кинокеші",
+      "кинокеш",
+      "фильм"
+     ],
+     "ru": [
+      "Пятничный киновечер",
+      "киновечер",
+      "кино"
+     ]
+    },
+    "a": {
+     "en": "A relaxed evening with a film chosen by student vote on the big screen. Free entry.",
+     "kk": "Студенттер дауыс беріп таңдаған фильмді үлкен экранда көретін жайлы кеш. Кіру тегін.",
+     "ru": "Спокойный вечер с фильмом, выбранным голосованием студентов, на большом экране. Вход свободный."
+    },
+    "x": {
+     "wd": 5,
+     "a": "19:00",
+     "b": "21:30",
+     "place": "B1"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ev-chess",
+  "kind": "event",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "ev",
+    "q": {
+     "en": [
+      "Open Chess Tournament",
+      "chess tournament"
+     ],
+     "kk": [
+      "Ашық шахмат турнирі",
+      "шахмат турнирі"
+     ],
+     "ru": [
+      "Открытый шахматный турнир",
+      "шахматный турнир"
+     ]
+    },
+    "a": {
+     "en": "A rapid chess tournament for all levels, organised by the Chess Club. Boards and clocks are provided.",
+     "kk": "Шахмат үйірмесі ұйымдастыратын барлық деңгейге арналған жылдам шахмат турнирі. Тақталар мен сағаттар беріледі.",
+     "ru": "Турнир по быстрым шахматам для всех уровней, организует Шахматный клуб. Доски и часы предоставляются."
+    },
+    "x": {
+     "rel": 8,
+     "a": "15:00",
+     "b": "18:00",
+     "place": "tennis"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ev-volunteer",
+  "kind": "event",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "ev",
+    "q": {
+     "en": [
+      "Volunteer Day: Campus Clean-up",
+      "volunteer day",
+      "cleanup"
+     ],
+     "kk": [
+      "Еріктілер күні: кампусты тазалау",
+      "еріктілер күні",
+      "сенбілік"
+     ],
+     "ru": [
+      "День волонтёра: уборка кампуса",
+      "день волонтёра",
+      "субботник"
+     ]
+    },
+    "a": {
+     "en": "Meet at barrel C1 and help tidy up the campus grounds. Gloves and bags are provided; volunteer hours are counted.",
+     "kk": "C1 бөшкесінің жанында жиналып, кампус аумағын тазалауға көмектесіңіз. Қолғап пен қаптар беріледі; еріктілік сағаттары есептеледі.",
+     "ru": "Сбор у бочки C1, помогаем навести порядок на территории кампуса. Перчатки и мешки выдаём; волонтёрские часы засчитываются."
+    },
+    "x": {
+     "rel": 9,
+     "a": "10:00",
+     "b": "13:00",
+     "place": "C1"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ev-pitch",
+  "kind": "event",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "ev",
+    "q": {
+     "en": [
+      "Startup Pitch Evening",
+      "startup pitch",
+      "pitch night"
+     ],
+     "kk": [
+      "Стартап питч кеші",
+      "стартап питч"
+     ],
+     "ru": [
+      "Вечер стартап-питчей",
+      "питч стартапов",
+      "стартап"
+     ]
+    },
+    "a": {
+     "en": "Student teams present startup ideas in 5 minutes each; a jury of staff gives feedback. Come to pitch or to listen.",
+     "kk": "Студент командалары стартап идеяларын 5 минуттан таныстырады; қызметкерлерден құралған қазылар алқасы пікір айтады. Таныстыруға немесе тыңдауға келіңіз.",
+     "ru": "Студенческие команды за 5 минут представляют идеи стартапов; жюри из сотрудников даёт обратную связь. Приходите выступить или послушать."
+    },
+    "x": {
+     "rel": 20,
+     "a": "18:00",
+     "b": "20:00",
+     "place": "sdulife"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ev-quiz",
+  "kind": "event",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "ev",
+    "q": {
+     "en": [
+      "Freshers Quiz Night",
+      "quiz night",
+      "quiz"
+     ],
+     "kk": [
+      "Бірінші курстарға арналған квиз",
+      "квиз"
+     ],
+     "ru": [
+      "Квиз для первокурсников",
+      "квиз"
+     ]
+    },
+    "a": {
+     "en": "A team quiz about the university and general knowledge for first-year students.",
+     "kk": "Бірінші курс студенттеріне арналған университет және жалпы білім туралы командалық квиз.",
+     "ru": "Командный квиз об университете и на общую эрудицию для первокурсников."
+    },
+    "x": {
+     "rel": -3,
+     "a": "18:00",
+     "b": "20:00",
+     "place": "A2"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ev-cyber",
+  "kind": "event",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "ev",
+    "q": {
+     "en": [
+      "Cybersecurity Workshop",
+      "cybersecurity workshop",
+      "cybersecurity"
+     ],
+     "kk": [
+      "Киберқауіпсіздік шеберханасы",
+      "киберқауіпсіздік"
+     ],
+     "ru": [
+      "Воркшоп по кибербезопасности",
+      "кибербезопасность"
+     ]
+    },
+    "a": {
+     "en": "A practical session on strong passwords, phishing and safe use of public Wi-Fi.",
+     "kk": "Мықты құпиясөз, фишинг және қоғамдық Wi-Fi-ды қауіпсіз пайдалану туралы практикалық сабақ.",
+     "ru": "Практическое занятие о надёжных паролях, фишинге и безопасном использовании общественного Wi-Fi."
+    },
+    "x": {
+     "rel": -10,
+     "a": "14:00",
+     "b": "16:00",
+     "place": "I211"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cl-prog",
+  "kind": "club",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "clubs",
+    "q": {
+     "en": [
+      "Programming Club",
+      "programming",
+      "coding club",
+      "coding"
+     ],
+     "kk": [
+      "Бағдарламалау үйірмесі",
+      "бағдарламалау",
+      "программалау"
+     ],
+     "ru": [
+      "Клуб программирования",
+      "программирование",
+      "кружок программирования",
+      "кодинг"
+     ]
+    },
+    "a": {
+     "en": "Weekly coding practice, preparation for programming contests and small team projects. Beginners are welcome; bring a laptop.",
+     "kk": "Апта сайынғы бағдарламалау жаттығулары, олимпиадаларға дайындық және шағын командалық жобалар. Бастаушыларды да күтеміз; ноутбук ала келіңіз.",
+     "ru": "Еженедельная практика программирования, подготовка к олимпиадам и небольшие командные проекты. Новичкам рады; возьмите ноутбук."
+    },
+    "x": {
+     "wd": 3,
+     "a": "18:00",
+     "b": "20:00",
+     "place": "I209",
+     "who": "Alem Bytova",
+     "mail": "a.bytova@university.demo"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cl-chess",
+  "kind": "club",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "clubs",
+    "q": {
+     "en": [
+      "Chess Club",
+      "chess"
+     ],
+     "kk": [
+      "Шахмат үйірмесі",
+      "шахмат"
+     ],
+     "ru": [
+      "Шахматный клуб",
+      "шахматы",
+      "шахмат"
+     ]
+    },
+    "a": {
+     "en": "Casual games, chess puzzles and training for tournaments. All levels; boards are provided.",
+     "kk": "Еркін ойындар, шахмат есептері және турнирлерге дайындық. Барлық деңгейге; тақталар беріледі.",
+     "ru": "Свободные партии, шахматные задачи и подготовка к турнирам. Любой уровень; доски предоставляются."
+    },
+    "x": {
+     "wd": 2,
+     "a": "17:00",
+     "b": "19:00",
+     "place": "tennis",
+     "who": "Dias Gambitov",
+     "mail": "d.gambitov@university.demo"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cl-debate",
+  "kind": "club",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "clubs",
+    "q": {
+     "en": [
+      "Debate Club",
+      "debate",
+      "debates",
+      "public speaking"
+     ],
+     "kk": [
+      "Дебат клубы",
+      "дебат",
+      "шешендік"
+     ],
+     "ru": [
+      "Дебатный клуб",
+      "дебаты",
+      "ораторское искусство"
+     ]
+    },
+    "a": {
+     "en": "Parliamentary-style debates in English, Kazakh and Russian, and public speaking practice.",
+     "kk": "Ағылшын, қазақ және орыс тілдерінде парламенттік үлгідегі дебаттар және шешендік өнер жаттығулары.",
+     "ru": "Дебаты в парламентском формате на английском, казахском и русском и практика публичных выступлений."
+    },
+    "x": {
+     "wd": 4,
+     "a": "18:00",
+     "b": "20:00",
+     "place": "H03",
+     "who": "Madina Rhetorikova",
+     "mail": "m.rhetorikova@university.demo"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cl-music",
+  "kind": "club",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "clubs",
+    "q": {
+     "en": [
+      "Music Club",
+      "music",
+      "band",
+      "choir"
+     ],
+     "kk": [
+      "Музыка үйірмесі",
+      "музыка",
+      "хор"
+     ],
+     "ru": [
+      "Музыкальный клуб",
+      "музыка",
+      "хор"
+     ]
+    },
+    "a": {
+     "en": "Jam sessions, a student band and a choir; we perform at campus concerts. Any instrument or voice is welcome.",
+     "kk": "Джем-сессиялар, студенттік топ және хор; кампустағы концерттерде өнер көрсетеміз. Кез келген аспап пен дауысқа қуаныштымыз.",
+     "ru": "Джем-сейшены, студенческая группа и хор; выступаем на концертах кампуса. Рады любому инструменту и голосу."
+    },
+    "x": {
+     "wd": 5,
+     "a": "17:00",
+     "b": "19:00",
+     "place": "B2",
+     "who": "Arsen Melodiyev",
+     "mail": "a.melodiyev@university.demo"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cl-robot",
+  "kind": "club",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "clubs",
+    "q": {
+     "en": [
+      "Robotics Club",
+      "robotics",
+      "robots",
+      "arduino"
+     ],
+     "kk": [
+      "Робототехника үйірмесі",
+      "робототехника"
+     ],
+     "ru": [
+      "Клуб робототехники",
+      "робототехника",
+      "роботы"
+     ]
+    },
+    "a": {
+     "en": "Build and program robots with Arduino and sensors; we prepare for student robotics competitions.",
+     "kk": "Arduino мен датчиктер арқылы роботтар құрастырып, бағдарламалаймыз; студенттік робототехника жарыстарына дайындаламыз.",
+     "ru": "Собираем и программируем роботов на Arduino с датчиками; готовимся к студенческим соревнованиям по робототехнике."
+    },
+    "x": {
+     "wd": 1,
+     "a": "16:00",
+     "b": "18:00",
+     "place": "E104",
+     "who": "Aruzhan Circuitova",
+     "mail": "a.circuitova@university.demo"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cl-volunteer",
+  "kind": "club",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "life",
+    "src": "clubs",
+    "q": {
+     "en": [
+      "Volunteer Club",
+      "volunteering",
+      "volunteer"
+     ],
+     "kk": [
+      "Еріктілер клубы",
+      "еріктілік",
+      "волонтер"
+     ],
+     "ru": [
+      "Волонтёрский клуб",
+      "волонтёрство",
+      "волонтер"
+     ]
+    },
+    "a": {
+     "en": "Charity events, help at campus events and city projects. Volunteer hours are recorded for your activity certificate.",
+     "kk": "Қайырымдылық шаралары, кампус іс-шаралары мен қалалық жобаларға көмек. Еріктілік сағаттары белсенділік анықтамасына жазылады.",
+     "ru": "Благотворительные акции, помощь на мероприятиях кампуса и городские проекты. Волонтёрские часы записываются в справку об активности."
+    },
+    "x": {
+     "wd": 6,
+     "a": "11:00",
+     "b": "13:00",
+     "place": "C2",
+     "who": "Yerlan Helperov",
+     "mail": "y.helperov@university.demo"
+    }
+   }
+  ]
+ },
+ {
+  "id": "p-library",
+  "kind": "place",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "campus",
+    "src": "map",
+    "q": {
+     "en": [
+      "Library",
+      "Where is the library?",
+      "library location"
+     ],
+     "kk": [
+      "Кітапхана",
+      "Кітапхана қайда?",
+      "кітапхананың орны"
+     ],
+     "ru": [
+      "Библиотека",
+      "Где библиотека?",
+      "где находится библиотека"
+     ]
+    },
+    "a": {
+     "en": "The library is a separate three-storey building north of block D, at the north end of the main corridor. It has the book collection and reading rooms; ask the assistant whether a book is available.",
+     "kk": "Кітапхана — D корпусынан солтүстікке қарай, басты дәліздің солтүстік шетіндегі бөлек үш қабатты ғимарат. Онда кітап қоры мен оқу залдары бар; кітаптың бар-жоғын көмекшіден сұраңыз.",
+     "ru": "Библиотека — отдельное трёхэтажное здание севернее корпуса D, в северном конце главного коридора. Там книжный фонд и читальные залы; спросите у ассистента, есть ли нужная книга."
+    }
+   }
+  ]
+ },
+ {
+  "id": "p-canteen",
+  "kind": "place",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "campus",
+    "src": "map",
+    "q": {
+     "en": [
+      "Canteen",
+      "Where is the canteen?",
+      "where can I eat"
+     ],
+     "kk": [
+      "Асхана",
+      "Асхана қайда?",
+      "қайда тамақтануға болады"
+     ],
+     "ru": [
+      "Столовая",
+      "Где столовая?",
+      "где поесть"
+     ]
+    },
+    "a": {
+     "en": "The canteen is opposite block F, across the main corridor: hot meals, snacks and drinks.",
+     "kk": "Асхана F корпусына қарама-қарсы, басты дәліздің арғы жағында: ыстық тағамдар, жеңіл тамақ және сусындар.",
+     "ru": "Столовая — напротив корпуса F, через главный коридор: горячие блюда, перекусы и напитки."
+    }
+   }
+  ]
+ },
+ {
+  "id": "p-market",
+  "kind": "place",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "campus",
+    "src": "map",
+    "q": {
+     "en": [
+      "Market",
+      "Where is the market?",
+      "where can I buy snacks"
+     ],
+     "kk": [
+      "Маркет",
+      "Маркет қайда?",
+      "дүкен қайда"
+     ],
+     "ru": [
+      "Магазин",
+      "Где магазин?",
+      "где купить перекус"
+     ]
+    },
+    "a": {
+     "en": "A small market opposite block F, next to the canteen: snacks, drinks and stationery.",
+     "kk": "F корпусына қарама-қарсы, асхананың жанындағы шағын дүкен: жеңіл тамақ, сусындар және кеңсе тауарлары.",
+     "ru": "Небольшой магазин напротив корпуса F, рядом со столовой: перекусы, напитки и канцтовары."
+    }
+   }
+  ]
+ },
+ {
+  "id": "p-print",
+  "kind": "place",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "campus",
+    "src": "map",
+    "q": {
+     "en": [
+      "Print center",
+      "Where can I print?",
+      "where is the print center"
+     ],
+     "kk": [
+      "Баспа орталығы",
+      "Қайда басып шығаруға болады?",
+      "баспа орталығы қайда"
+     ],
+     "ru": [
+      "Центр печати",
+      "Где распечатать?",
+      "где центр печати"
+     ]
+    },
+    "a": {
+     "en": "The print center is opposite block G, across the main corridor: printing, copying and scanning of documents.",
+     "kk": "Баспа орталығы G корпусына қарама-қарсы, басты дәліздің арғы жағында: құжаттарды басып шығару, көшіру және сканерлеу.",
+     "ru": "Центр печати — напротив корпуса G, через главный коридор: печать, копирование и сканирование документов."
+    }
+   }
+  ]
+ },
+ {
+  "id": "p-tennis",
+  "kind": "place",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "campus",
+    "src": "map",
+    "q": {
+     "en": [
+      "Table tennis & chess",
+      "Where can I play table tennis?",
+      "where can I play chess"
+     ],
+     "kk": [
+      "Үстел теннисі және шахмат",
+      "Үстел теннисін қайда ойнауға болады?",
+      "шахматты қайда ойнауға болады"
+     ],
+     "ru": [
+      "Настольный теннис и шахматы",
+      "Где поиграть в теннис?",
+      "где поиграть в шахматы"
+     ]
+    },
+    "a": {
+     "en": "Table tennis tables and chess boards opposite block G, next to the print center. Free to use between classes.",
+     "kk": "G корпусына қарама-қарсы, баспа орталығының жанында үстел теннисі үстелдері мен шахмат тақталары бар. Сабақ арасында тегін ойнауға болады.",
+     "ru": "Столы для настольного тенниса и шахматные доски напротив корпуса G, рядом с центром печати. Играть можно бесплатно между парами."
+    }
+   }
+  ]
+ },
+ {
+  "id": "p-medical",
+  "kind": "place",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "campus",
+    "src": "map",
+    "q": {
+     "en": [
+      "Medical point",
+      "Where is the medical point?",
+      "first aid"
+     ],
+     "kk": [
+      "Медпункт",
+      "Медпункт қайда?",
+      "алғашқы көмек"
+     ],
+     "ru": [
+      "Медпункт",
+      "Где медпункт?",
+      "первая помощь"
+     ]
+    },
+    "a": {
+     "en": "The medical point is between blocks G and H, in the main building. Go there if you feel unwell or need first aid.",
+     "kk": "Медпункт G және H корпустарының арасында, басты ғимаратта. Денсаулығыңыз нашарласа немесе алғашқы көмек керек болса, сонда барыңыз.",
+     "ru": "Медпункт находится между корпусами G и H, в главном здании. Обращайтесь, если плохо себя чувствуете или нужна первая помощь."
+    }
+   }
+  ]
+ },
+ {
+  "id": "p-mainexit",
+  "kind": "place",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "campus",
+    "src": "map",
+    "q": {
+     "en": [
+      "Main exit",
+      "Where is the main exit?",
+      "how do I get out to the street"
+     ],
+     "kk": [
+      "Басты шығу",
+      "Басты шығу қайда?",
+      "көшеге қалай шығамын"
+     ],
+     "ru": [
+      "Главный выход",
+      "Где главный выход?",
+      "как выйти на улицу"
+     ]
+    },
+    "a": {
+     "en": "The main exit is at the north end of the main corridor, past block D. There is also the South exit at the other end of the corridor, an exit to the street opposite block G and small entrances between neighbouring blocks.",
+     "kk": "Басты шығу басты дәліздің солтүстік шетінде, D корпусынан әрі қарай. Дәліздің екінші шетінде оңтүстік шығу, G корпусына қарама-қарсы көшеге шығатын есік және көрші корпустардың арасында шағын кіреберістер де бар.",
+     "ru": "Главный выход — в северном конце главного коридора, за корпусом D. Есть также южный выход в другом конце коридора, выход на улицу напротив корпуса G и малые входы между соседними корпусами."
+    }
+   }
+  ]
+ },
+ {
+  "id": "p-southexit",
+  "kind": "place",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "campus",
+    "src": "map",
+    "q": {
+     "en": [
+      "South exit",
+      "Where is the south exit?",
+      "exit at the end of the corridor"
+     ],
+     "kk": [
+      "Оңтүстік шығу",
+      "Оңтүстік шығу қайда?",
+      "дәліздің соңындағы шығу"
+     ],
+     "ru": [
+      "Южный выход",
+      "Где южный выход?",
+      "выход в конце коридора"
+     ]
+    },
+    "a": {
+     "en": "The South exit is at the south end of the main corridor, past block I.",
+     "kk": "Оңтүстік шығу басты дәліздің оңтүстік шетінде, I корпусынан әрі қарай.",
+     "ru": "Южный выход — в южном конце главного коридора, за корпусом I."
+    }
+   }
+  ]
+ },
+ {
+  "id": "p-gexit",
+  "kind": "place",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "campus",
+    "src": "map",
+    "q": {
+     "en": [
+      "Exit opposite block G",
+      "Where is the exit opposite block G?",
+      "exit near the print center"
+     ],
+     "kk": [
+      "G корпусына қарама-қарсы шығу",
+      "G корпусына қарама-қарсы шығу қайда?",
+      "баспа орталығының жанындағы шығу"
+     ],
+     "ru": [
+      "Выход напротив корпуса G",
+      "Где выход напротив корпуса G?",
+      "выход у центра печати"
+     ]
+    },
+    "a": {
+     "en": "An exit to the street opposite block G, across the main corridor, next to the print center.",
+     "kk": "G корпусына қарама-қарсы, басты дәліздің арғы жағында, баспа орталығының жанында көшеге шығатын есік.",
+     "ru": "Выход на улицу напротив корпуса G, через главный коридор, рядом с центром печати."
+    }
+   }
+  ]
+ },
+ {
+  "id": "p-studenthouse",
+  "kind": "place",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "campus",
+    "src": "map",
+    "q": {
+     "en": [
+      "Student House",
+      "Where is Student House?",
+      "where is the dormitory"
+     ],
+     "kk": [
+      "Student House",
+      "Student House қайда?",
+      "жатақхана қайда"
+     ],
+     "ru": [
+      "Student House",
+      "Где Student House?",
+      "где общежитие"
+     ]
+    },
+    "a": {
+     "en": "Student House is the student dormitory, a separate building west of the main building. Dormitory requests go through the chat or the Housing Office.",
+     "kk": "Student House — студенттер жатақханасы, басты ғимараттың батыс жағындағы бөлек ғимарат. Жатақхана өтінімдерін чат немесе Housing Office арқылы жіберіңіз.",
+     "ru": "Student House — студенческое общежитие, отдельное здание западнее главного здания. Заявки по общежитию — через чат или Housing Office."
+    }
+   }
+  ]
+ },
+ {
+  "id": "p-sdulife",
+  "kind": "place",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "campus",
+    "src": "map",
+    "q": {
+     "en": [
+      "SDU Life",
+      "Where is SDU Life?",
+      "SDU Life building"
+     ],
+     "kk": [
+      "SDU Life",
+      "SDU Life қайда?",
+      "SDU Life ғимараты"
+     ],
+     "ru": [
+      "SDU Life",
+      "Где SDU Life?",
+      "здание SDU Life"
+     ]
+    },
+    "a": {
+     "en": "SDU Life is a separate building south of Student House, used for student activities and events.",
+     "kk": "SDU Life — Student House-тан оңтүстікке қарай орналасқан бөлек ғимарат; мұнда студенттік шаралар мен іс-шаралар өтеді.",
+     "ru": "SDU Life — отдельное здание южнее Student House, здесь проходят студенческие активности и мероприятия."
+    }
+   }
+  ]
+ },
+ {
+  "id": "p-security",
+  "kind": "place",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "campus",
+    "src": "map",
+    "q": {
+     "en": [
+      "Security Office · Lost & Found",
+      "Where is the Security Office?",
+      "where is lost and found"
+     ],
+     "kk": [
+      "Күзет қызметі · Lost & Found",
+      "Күзет қызметі қайда?",
+      "жоғалған заттар бюросы қайда"
+     ],
+     "ru": [
+      "Служба безопасности · Lost & Found",
+      "Где служба безопасности?",
+      "где бюро находок"
+     ]
+    },
+    "a": {
+     "en": "The Security Office is next to the exit to the street opposite block G, across the main corridor. It is also the Lost & Found desk: bring found items here and collect your lost things with an ID.",
+     "kk": "Күзет қызметі G корпусына қарама-қарсы, басты дәліздің арғы жағында, көшеге шығатын есіктің жанында. Lost & Found бөлімі де осында: тапқан заттарды осында әкеліңіз, жоғалған заттарыңызды жеке куәлікпен алып кетіңіз.",
+     "ru": "Служба безопасности находится у выхода на улицу напротив корпуса G, через главный коридор. Здесь же Lost & Found (бюро находок): приносите сюда найденные вещи и забирайте потерянные по удостоверению."
+    }
+   }
+  ]
+ },
+ {
+  "id": "t-temirbayeva",
+  "kind": "teacher",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "acad",
+    "src": "fac",
+    "q": {
+     "en": [
+      "Aliya Temirbayeva, PhD"
+     ],
+     "kk": [
+      "Алия Темірбаева, PhD"
+     ],
+     "ru": [
+      "Алия Темирбаева, PhD"
+     ]
+    },
+    "a": {
+     "en": "Outside office hours, please email first to agree on a time.",
+     "kk": "Консультация уақытынан тыс кездесу үшін алдымен электрондық пошта арқылы уақытты келісіңіз.",
+     "ru": "Вне часов консультаций сначала напишите на почту, чтобы договориться о времени."
+    },
+    "x": {
+     "courses": [
+      "INF451",
+      "INF401"
+     ],
+     "mail": "a.temirbayeva@university.demo",
+     "room": "E206",
+     "oh": [
+      {
+       "d": 1,
+       "a": "14:00",
+       "b": "16:00"
+      },
+      {
+       "d": 3,
+       "a": "10:00",
+       "b": "11:00"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "t-oskenbayev",
+  "kind": "teacher",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "acad",
+    "src": "fac",
+    "q": {
+     "en": [
+      "Ruslan Oskenbayev"
+     ],
+     "kk": [
+      "Руслан Өскенбаев"
+     ],
+     "ru": [
+      "Руслан Оскенбаев"
+     ]
+    },
+    "a": {
+     "en": "Please write the course code in the subject of your email.",
+     "kk": "Хаттың тақырыбына курс кодын жазыңыз.",
+     "ru": "Пожалуйста, указывайте код курса в теме письма."
+    },
+    "x": {
+     "courses": [
+      "INF451",
+      "INF390"
+     ],
+     "mail": "r.oskenbayev@university.demo",
+     "room": "E207",
+     "oh": [
+      {
+       "d": 2,
+       "a": "15:00",
+       "b": "17:00"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "t-kairatova",
+  "kind": "teacher",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "acad",
+    "src": "fac",
+    "q": {
+     "en": [
+      "Madina Kairatova, PhD"
+     ],
+     "kk": [
+      "Мадина Қайратова, PhD"
+     ],
+     "ru": [
+      "Мадина Кайратова, PhD"
+     ]
+    },
+    "a": {
+     "en": "Outside office hours, please email first to agree on a time.",
+     "kk": "Консультация уақытынан тыс кездесу үшін алдымен электрондық пошта арқылы уақытты келісіңіз.",
+     "ru": "Вне часов консультаций сначала напишите на почту, чтобы договориться о времени."
+    },
+    "x": {
+     "courses": [
+      "INF320",
+      "INF360"
+     ],
+     "mail": "m.kairatova@university.demo",
+     "room": "D206",
+     "oh": [
+      {
+       "d": 4,
+       "a": "11:00",
+       "b": "13:00"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "t-seitkali",
+  "kind": "teacher",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "acad",
+    "src": "fac",
+    "q": {
+     "en": [
+      "Dauren Seitkali"
+     ],
+     "kk": [
+      "Дәурен Сейтқали"
+     ],
+     "ru": [
+      "Даурен Сейткали"
+     ]
+    },
+    "a": {
+     "en": "Please write the course code in the subject of your email.",
+     "kk": "Хаттың тақырыбына курс кодын жазыңыз.",
+     "ru": "Пожалуйста, указывайте код курса в теме письма."
+    },
+    "x": {
+     "courses": [
+      "MAT301",
+      "INF380"
+     ],
+     "mail": "d.seitkali@university.demo",
+     "room": "F206",
+     "oh": [
+      {
+       "d": 1,
+       "a": "10:00",
+       "b": "12:00"
+      },
+      {
+       "d": 5,
+       "a": "14:00",
+       "b": "15:00"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "t-bekmukhanova",
+  "kind": "teacher",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "acad",
+    "src": "fac",
+    "q": {
+     "en": [
+      "Saule Bekmukhanova"
+     ],
+     "kk": [
+      "Сәуле Бекмұханова"
+     ],
+     "ru": [
+      "Сауле Бекмуханова"
+     ]
+    },
+    "a": {
+     "en": "Outside office hours, please email first to agree on a time.",
+     "kk": "Консультация уақытынан тыс кездесу үшін алдымен электрондық пошта арқылы уақытты келісіңіз.",
+     "ru": "Вне часов консультаций сначала напишите на почту, чтобы договориться о времени."
+    },
+    "x": {
+     "courses": [
+      "INF330",
+      "INF370",
+      "INF340"
+     ],
+     "mail": "s.bekmukhanova@university.demo",
+     "room": "F207",
+     "oh": [
+      {
+       "d": 3,
+       "a": "14:00",
+       "b": "16:00"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "t-zhaksybekov",
+  "kind": "teacher",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "acad",
+    "src": "fac",
+    "q": {
+     "en": [
+      "Nurlan Zhaksybekov"
+     ],
+     "kk": [
+      "Нұрлан Жақсыбеков"
+     ],
+     "ru": [
+      "Нурлан Жаксыбеков"
+     ]
+    },
+    "a": {
+     "en": "Please write the course code in the subject of your email.",
+     "kk": "Хаттың тақырыбына курс кодын жазыңыз.",
+     "ru": "Пожалуйста, указывайте код курса в теме письма."
+    },
+    "x": {
+     "courses": [
+      "INF310",
+      "INF305"
+     ],
+     "mail": "n.zhaksybekov@university.demo",
+     "room": "D207",
+     "oh": [
+      {
+       "d": 5,
+       "a": "10:00",
+       "b": "12:00"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "t-abenova",
+  "kind": "teacher",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "acad",
+    "src": "fac",
+    "q": {
+     "en": [
+      "Gulnara Abenova"
+     ],
+     "kk": [
+      "Гүлнара Әбенова"
+     ],
+     "ru": [
+      "Гулнара Абенова"
+     ]
+    },
+    "a": {
+     "en": "Outside office hours, please email first to agree on a time.",
+     "kk": "Консультация уақытынан тыс кездесу үшін алдымен электрондық пошта арқылы уақытты келісіңіз.",
+     "ru": "Вне часов консультаций сначала напишите на почту, чтобы договориться о времени."
+    },
+    "x": {
+     "courses": [
+      "INF350",
+      "MAT301"
+     ],
+     "mail": "g.abenova@university.demo",
+     "room": "G207",
+     "oh": [
+      {
+       "d": 2,
+       "a": "10:00",
+       "b": "12:00"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "t-tokhtarov",
+  "kind": "teacher",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "acad",
+    "src": "fac",
+    "q": {
+     "en": [
+      "Yerlan Tokhtarov, PhD"
+     ],
+     "kk": [
+      "Ерлан Тохтаров, PhD"
+     ],
+     "ru": [
+      "Ерлан Тохтаров, PhD"
+     ]
+    },
+    "a": {
+     "en": "Please write the course code in the subject of your email.",
+     "kk": "Хаттың тақырыбына курс кодын жазыңыз.",
+     "ru": "Пожалуйста, указывайте код курса в теме письма."
+    },
+    "x": {
+     "courses": [
+      "MGT210",
+      "MGT301"
+     ],
+     "mail": "y.tokhtarov@university.demo",
+     "room": "G208",
+     "oh": [
+      {
+       "d": 4,
+       "a": "14:00",
+       "b": "16:00"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "t-kuanyshkyzy",
+  "kind": "teacher",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "acad",
+    "src": "fac",
+    "q": {
+     "en": [
+      "Asem Kuanyshkyzy"
+     ],
+     "kk": [
+      "Әсем Қуанышқызы"
+     ],
+     "ru": [
+      "Асем Куанышкызы"
+     ]
+    },
+    "a": {
+     "en": "Outside office hours, please email first to agree on a time.",
+     "kk": "Консультация уақытынан тыс кездесу үшін алдымен электрондық пошта арқылы уақытты келісіңіз.",
+     "ru": "Вне часов консультаций сначала напишите на почту, чтобы договориться о времени."
+    },
+    "x": {
+     "courses": [
+      "ENG210",
+      "HIS101"
+     ],
+     "mail": "a.kuanyshkyzy@university.demo",
+     "room": "H305",
+     "oh": [
+      {
+       "d": 1,
+       "a": "15:00",
+       "b": "17:00"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "t-baizhanov",
+  "kind": "teacher",
+  "intent": null,
+  "status": "published",
+  "vn": 1,
+  "vers": [
+   {
+    "n": 1,
+    "act": "create",
+    "by": "Help Desk team",
+    "at": -2592000000,
+    "cat": "acad",
+    "src": "fac",
+    "q": {
+     "en": [
+      "Arman Baizhanov"
+     ],
+     "kk": [
+      "Арман Байжанов"
+     ],
+     "ru": [
+      "Арман Байжанов"
+     ]
+    },
+    "a": {
+     "en": "Please write the course code in the subject of your email.",
+     "kk": "Хаттың тақырыбына курс кодын жазыңыз.",
+     "ru": "Пожалуйста, указывайте код курса в теме письма."
+    },
+    "x": {
+     "courses": [
+      "INF415"
+     ],
+     "mail": "a.baizhanov@university.demo",
+     "room": "I305",
+     "oh": [
+      {
+       "d": 3,
+       "a": "11:00",
+       "b": "12:30"
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

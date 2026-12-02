@@ -420,15 +420,23 @@ function markAbsence(uid,code){const m=st.att[uid]=st.att[uid]||{};m[code]=(m[co
 /* visitors are anonymous: no ID is stored with their questions or ratings */
 const uidOf=()=>U&&U.role!=='guest'?U.login:null;
 /* staff questions in Test assistant are not real demand, so they stay out of Analytics */
-function logQ(i,t){if(U&&U.role==='staff')return;const e={k:'q',i,at:Date.now(),uid:uidOf()};if(t)e.t=t.slice(0,200);st.events.push(e);save()}
+function logQ(i,t){if(U&&U.role==='staff')return;const e={k:'q',i,at:Date.now(),uid:uidOf()};if(t)e.t=t.slice(0,200);
+  if(srvOn())return HDAPI.evAdd(e,{kind:'q',intent:i,text:e.t});        /* v2: the server keeps the log (without names) */
+  st.events.push(e);save()}
 /* a rating keeps the question, the bot answer and the time; the comment is added later */
 /* looked up by id, because another tab may replace st in the meantime */
 const fbFind=f=>f._id&&st.events.find(e=>e.id===f._id);
-function fbEvent(f,up){const e=fbFind(f);
+function fbEvent(f,up){
+  /* v2: the rating is stored on the server; f._sid is its server id, f._p the pending request (a second click waits for it) */
+  if(srvOn())return void(f._p=(f._p||Promise.resolve()).then(()=>f._sid?HDAPI.evEdit(f._sid,{up}):HDAPI.evAdd({id:f._id=Date.now()+'-'+Math.random().toString(36).slice(2,6),k:'fb',v:up,at:Date.now(),role:U.role,q:f._q,a:f._a,c:''},{kind:'fb',up,question:f._q,answer:f._a}).then(r=>{if(r)f._sid=r.id}))
+    .then(()=>{if(U&&U.role==='staff')sync()}));
+  const e=fbFind(f);
   if(e){e.v=up;e.at=Date.now();delete e.rev}
   else st.events.push({id:f._id=Date.now()+'-'+Math.random().toString(36).slice(2,6),k:'fb',v:up,at:Date.now(),role:U.role,uid:uidOf(),q:f._q,a:f._a,c:''});
   save();if(U.role==='staff')sync()}        /* staff see their own rating in the Review queue right away */
-function fbComment(f,c){const e=fbFind(f);if(e){e.c=c;save();if(U.role==='staff')sync()}}
+function fbComment(f,c){
+  if(srvOn())return void(f._p=(f._p||Promise.resolve()).then(()=>f._sid&&HDAPI.evEdit(f._sid,{comment:c})).then(()=>{if(U&&U.role==='staff')sync()}));
+  const e=fbFind(f);if(e){e.c=c;save();if(U.role==='staff')sync()}}
 const isMine=t=>t.uid===U.login;
 /* conversation history (US23): students and staff (Test assistant) only; a visitor's chat is never stored */
 const histOn=()=>!!U&&(U.role==='student'||U.role==='staff');
@@ -439,13 +447,17 @@ const convTitle=c=>{const m=c.msgs.find(x=>x.c==='row me')||c.msgs[0];return m?m
 /* keyword search in every message of the user's own conversations ("add/drop" also finds "add drop") */
 const histHit=(t,q)=>{const a=t.toLowerCase(),b=q.trim().toLowerCase(),nb=nluNorm(q);return!!b&&(a.includes(b)||(!!nb&&nluNorm(t).includes(nb)))};
 const convSearch=(uid,q)=>convList(uid).filter(c=>c.msgs.some(m=>histHit(m.t,q)));
-function convDelete(uid,id){const l=convsOf(uid),i=l.findIndex(c=>c.id===id);if(i<0)return false;l.splice(i,1);if(curConv===id)curConv=null;save();return true}
+function convDelete(uid,id){const l=convsOf(uid),i=l.findIndex(c=>c.id===id);if(i<0)return false;l.splice(i,1);if(curConv===id)curConv=null;
+  if(srvOn())HDAPI.convDel(id);       /* v2: deleted on the server too */
+  save();return true}
 const convKeep=id=>{try{sessionStorage.setItem('hd-conv',JSON.stringify({login:U.login,id}))}catch(_){}};
 /* a conversation is created by its first question (the greeting alone is not a conversation) */
 function rec(c,h){if(!histOn())return;
   let cv=curConv&&convGet(U.login,curConv);
   if(!cv){if(c!=='row me')return;const at=Date.now();cv={id:'c'+at+Math.random().toString(36).slice(2,6),at,upd:at,msgs:[]};
-    const l=convsOf(U.login);l.push(cv);if(l.length>CONV_MAX)l.splice(l.indexOf(convList(U.login).pop()),1);curConv=cv.id;convKeep(cv.id)}
+    const l=convsOf(U.login);l.push(cv);if(l.length>CONV_MAX)l.splice(l.indexOf(convList(U.login).pop()),1);curConv=cv.id;convKeep(cv.id);
+    if(srvOn())HDAPI.convAdd(cv.id,true,{c,h})}
+  else if(srvOn())HDAPI.convAdd(cv.id,false,{c,h});       /* v2: the row is stored on the server (sanitized there) */
   cv.msgs.push({c,h,t:rowText(h),at:Date.now()});if(cv.msgs.length>CONV_MSGS)cv.msgs.shift();cv.upd=Date.now();save()}
 /* the chat shows the current conversation, or a fresh greeting */
 function loadChat(){const log=$('log'),cv=histOn()&&curConv&&convGet(U.login,curConv);log.innerHTML='';
@@ -463,11 +475,15 @@ const money=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₸';
 const dmy=iso=>iso.split('-').reverse().join('.');
 const avatar=n=>{const a=Object.values(ACCOUNTS).find(x=>x.name===n);
   return '<span class="av sm" style="background:'+(a?a.color:'#5a6a80')+';color:#fff">'+esc(a?a.ini:n.split(/[ .]/).map(s=>s[0]).join('').slice(0,2).toUpperCase())+'</span>'};
-/* v2 server (api.js): while signed in to the server, st.tickets and st.live hold the server's data and srvKeep the browser's own
-   copies, which are what is saved in localStorage (so the offline mode keeps working and other tabs are not overwritten) */
+/* v2 server (api.js): while signed in to the server, the parts of st in SRV_KEYS hold the server's data and srvKeep the browser's
+   own copies, which are what is saved in localStorage (so the offline mode keeps working and other tabs are not overwritten) */
+const SRV_KEYS=['tickets','live','kb','events','convs'];
 let srvKeep=null;
 const srvOn=()=>!!srvKeep;
-const stSwap=s=>{if(srvKeep){srvKeep={tickets:s.tickets,live:s.live};s.tickets=st.tickets;s.live=st.live}return s};
+const stSwap=s=>{if(srvKeep){SRV_KEYS.forEach(k=>{srvKeep[k]=s[k];s[k]=st[k]})}return s};
+/* the built-in registration entry counts its dates from today: an unedited copy from the server gets today's text, as in loadSt */
+function kbToday(list){const f=seedKb().find(k=>k.id==='reg');
+  list.forEach(e=>{const v=e.vers.find(x=>x.n===e.vn);if(f&&e.id==='reg'&&e.vn===1&&v&&/Spring 2027/.test(v.a.en))v.a=f.vers[0].a});return list}
 const save=()=>{try{localStorage.setItem('hd-state',JSON.stringify(srvKeep?Object.assign({},st,srvKeep):st))}catch(e){}};
 let mode=null, lastLang='en', pendingDesc='';
 
@@ -1248,7 +1264,7 @@ function book(d,L){stFresh();const S=T[L],ts=d.getTime();
 /* "Talk to staff" (US4, US26): within the Help Desk live chat hours the student joins the queue of the staff Live chats section
    with the conversation so far; outside them the student gets a ticket instead */
 function human(L){if(!liveWho())return guestOnly(L);
-  st.events.push({k:'esc',at:Date.now()});save();      /* counted as an escalation in Analytics */
+  if(srvOn())HDAPI.evAdd({k:'esc',at:Date.now()},{kind:'esc'});else{st.events.push({k:'esc',at:Date.now()});save()}      /* counted as an escalation in Analytics */
   if(!liveOn()){bot({text:trL('lc.off',L,{a:LIVE_H.open+':00',b:LIVE_H.close+':00'})},L);return startTicket(L)}
   /* v2: the session is created on the server; staff see it at once (WebSocket) */
   if(srvOn()){HDAPI.liveStart(L,liveHist()).then(()=>{mode='live';sync();bot({text:trL('lc.queue',L),acts:[[trL('lc.end',L),()=>liveEnd(L)]]},L)})
@@ -1616,13 +1632,19 @@ Object.assign(H,{
 /* ---------- personal data (US28): what is stored about the signed-in user in this browser, and "Delete history".
    Delete history removes the user's conversations and answer ratings and takes the user's ID off the question log of Analytics;
    tickets, housing requests, Lost & Found requests, bookings and appointments (official requests) stay. ---------- */
-function myData(uid){const ev=st.events||[];return{
+function myData(uid){const ev=st.events||[],srv=srvOn()&&HDAPI.summary();
+  /* v2: ratings and questions are on the server, which reports only their numbers */
+  if(srv)return Object.assign(myDataLocal(uid,ev),{ratings:srv.ratings,questions:srv.questions});
+  return myDataLocal(uid,ev)}
+function myDataLocal(uid,ev){return{
   convs:convsOf(uid).length,msgs:convsOf(uid).reduce((a,c)=>a+c.msgs.length,0),
   ratings:ev.filter(e=>e.k==='fb'&&e.uid===uid).length,questions:ev.filter(e=>e.k==='q'&&e.uid===uid).length,
   tickets:st.tickets.filter(t=>t.uid===uid).length,housing:(st.housing||[]).filter(h=>h.uid===uid).length,lf:(st.lf?st.lf.reqs:[]).filter(r=>r.uid===uid).length,
   rooms:(st.rooms||[]).filter(b=>b.uid===uid).length,appts:st.appts.filter(a=>a.who===uid).length,notes:st.notes.filter(n=>n.uid===uid).length,
   prefs:(st.prefs[uid]?1:0)+((st.evreg||{})[uid]||[]).length+((st.dismiss||{})[uid]||[]).length}}
 function deleteHistory(uid){stFresh();const n=convsOf(uid).length;
+  /* v2: the server deletes the conversations and ratings and takes the ID off the question log; tickets stay */
+  if(srvOn()){st.convs[uid]=[];HDAPI.deleteHistory();if(U&&U.login===uid){curConv=null;try{sessionStorage.removeItem('hd-conv')}catch(_){}}save();return n}
   st.convs[uid]=[];st.events=st.events.filter(e=>!(e.k==='fb'&&e.uid===uid));st.events.forEach(e=>{if(e.k==='q'&&e.uid===uid)e.uid=null});
   if(U&&U.login===uid){curConv=null;try{sessionStorage.removeItem('hd-conv')}catch(_){}}
   save();return n}

@@ -359,7 +359,9 @@ function renderReview(){
     :'<div class="empty">'+tr('rv.none')+'</div>';
 }
 $('rv-list').onclick=e=>{const b=e.target.closest('[data-rv]');if(!b)return;
-  const x=st.events[+b.dataset.rv];if(x){x.rev=Date.now();save();sync()}};
+  const x=st.events[+b.dataset.rv];if(!x)return;
+  if(srvOn())return HDAPI.evReview(x.id).then(()=>sync()).catch(err=>{if(err&&err.net)HDAPI.fail();else if(!(err&&err.auth))HDAPI.notice('api.err')});
+  x.rev=Date.now();save();sync()};
 
 /* ---------- staff: analytics, computed from tickets and recorded chat events ---------- */
 let anPer='all',anItems=[];
@@ -369,6 +371,8 @@ function anSince(){if(anPer==='all')return 0;if(anPer==='today'){const d=new Dat
 function qLabel(i){if(!i.startsWith('kb:'))return tr('i.'+i);
   const e=st.kb.find(x=>x.id===i.slice(3)),d=e&&kbData(e);return d?d.q[ui][0]||d.q.en[0]:i.slice(3)}
 function renderAnalytics(){
+  /* v2: the hint says where the numbers come from (applyUI translates it through data-i18n) */
+  {const h=document.querySelector('#v-analytics [data-i18n^="an.hint"]');if(h){h.dataset.i18n=srvOn()?'an.hint.srv':'an.hint';h.textContent=tr(h.dataset.i18n)}}
   if(!isStaff()){$('an').innerHTML='';return}
   const t0=anSince(),inP=at=>at>=t0,ev=(st.events||[]).filter(e=>inP(e.at)),tk=st.tickets.filter(t=>inP(t.at));
   const fbs=ev.filter(e=>e.k==='fb'&&e.role!=='staff'),up=fbs.filter(e=>e.v).length,dn=fbs.length-up;
@@ -518,6 +522,14 @@ function kbPublish(f){
   const xr=kbX(f,d,e&&e.kind===d.kind?kbData(e):null);
   if(xr.err){er.textContent=tr(xr.err)+(e?' '+tr('kb.keep'):'');er.hidden=false;return}
   const {kind,...data}=d;if(xr.x)data.x=xr.x;
+  /* v2: the server saves the entry and its version (it checks the same rules again); without it, in this browser */
+  if(srvOn()){const body={kind,cat:data.cat,src:data.src,q:data.q,a:data.a,x:data.x||null};
+    (e?HDAPI.kbEdit(e.id,body):HDAPI.kbCreate(body)).then(()=>{kbClose();sync()}).catch(err=>{
+      if(err&&err.net){HDAPI.fail();return kbPublish(f)}
+      if(err&&err.auth)return;
+      const c=err&&err.error||'',m=c==='kb_missing_lang'?tr('kb.err',{l:((err.data||{}).languages||[]).map(x=>x.toUpperCase()).join(', ')}):D['kb.e.'+c.slice(3)]?tr('kb.e.'+c.slice(3)):tr('api.err');
+      er.textContent=m+(e?' '+tr('kb.keep'):'');er.hidden=false});
+    return}
   if(!e)st.kb.push({id:'kb'+at,kind,intent:null,status:'published',vn:1,vers:[{n:1,act:'create',by,at,...data}],log:[]});
   else{const cur=kbData(e),same=JSON.stringify([cur.cat,cur.src,cur.q,cur.a,cur.x||null])===JSON.stringify([data.cat,data.src,data.q,data.a,data.x||null]);
     if(!same||kind!==e.kind){const n=Math.max(...e.vers.map(v=>v.n))+1;e.vers.push({n,act:'edit',by,at,...data});e.vn=n;e.kind=kind}}
@@ -546,10 +558,12 @@ $('kb-list').onclick=ev=>{const b=ev.target.closest('[data-kbe],[data-kbh],[data
   if(b.dataset.kbe)return kbOpen(b.dataset.kbe);
   if(b.dataset.kbh)return kbHistory(b.dataset.kbh);
   const e=st.kb.find(x=>x.id===b.dataset.kba);if(!e)return;
+  if(srvOn())return HDAPI.kbAct(e.id,e.status==='archived'?'restore':'archive').then(()=>sync()).catch(err=>{if(err&&err.net)HDAPI.fail();else if(!(err&&err.auth))HDAPI.notice('api.err')});
   e.status=e.status==='archived'?'published':'archived';kbLog(e,e.status==='archived'?'archive':'restore');save();sync()};
 $('kb-detail').onclick=ev=>{if(ev.target.closest('[data-kbx]'))return kbClose();
   const r=ev.target.closest('[data-kbr]');if(!r)return;
   const e=st.kb.find(x=>x.id===r.dataset.kbr),prev=e&&e.vers.filter(v=>v.n<e.vn).sort((a,b)=>b.n-a.n)[0];if(!prev)return;
+  if(srvOn())return HDAPI.kbAct(e.id,'rollback').then(()=>{sync();kbHistory(e.id)}).catch(err=>{if(err&&err.net)HDAPI.fail();else if(!(err&&err.auth))HDAPI.notice('api.err')});
   kbLog(e,'rollback',{from:e.vn,to:prev.n});e.vn=prev.n;save();sync();kbHistory(e.id)};
 $('kb-detail').onsubmit=ev=>{ev.preventDefault();kbPublish(ev.target)};
 $('kb-detail').oninput=ev=>{const fs=ev.target.closest('.kbl');if(fs&&fs.classList.contains('bad')){const d=kbForm($('kb-form'));fs.classList.toggle('bad',kbMissing(d).includes(fs.dataset.l))}};
@@ -748,12 +762,14 @@ let mdDel=false,mdMsgT='';
 function renderMyData(){const box=$('md');if(!U){box.innerHTML='';mdDel=false;mdMsgT='';return}
   if(!histOn()){box.innerHTML='<div class="cmcard nf"><p>'+esc(tr('md.guest'))+'</p></div>';return}
   const c=myData(U.login),B=tr('md.w.browser'),stu=U.role==='student';
-  const rows=[[tr('md.r.profile'),1,tr('md.w.code')],[tr('md.r.convs',{m:c.msgs}),c.convs,B],[tr('md.r.ratings'),c.ratings,B],[tr('md.r.questions'),c.questions,B]].concat(stu?[
-    [tr('md.r.tickets'),c.tickets,B],[tr('md.r.housing'),c.housing,B],[tr('md.r.lf'),c.lf,B],[tr('md.r.rooms'),c.rooms,B],[tr('md.r.appts'),c.appts,B],[tr('md.r.notes'),c.notes,B]]:[[tr('md.r.lf'),c.lf,B]],[[tr('md.r.prefs'),c.prefs,B]]);
+  /* v2: what is on the server while it is used: conversations, ratings, the question log and tickets */
+  const S=srvOn()?tr('md.w.server'):B;
+  const rows=[[tr('md.r.profile'),1,tr('md.w.code')],[tr('md.r.convs',{m:c.msgs}),c.convs,S],[tr('md.r.ratings'),c.ratings,S],[tr('md.r.questions'),c.questions,S]].concat(stu?[
+    [tr('md.r.tickets'),c.tickets,S],[tr('md.r.housing'),c.housing,B],[tr('md.r.lf'),c.lf,B],[tr('md.r.rooms'),c.rooms,B],[tr('md.r.appts'),c.appts,B],[tr('md.r.notes'),c.notes,B]]:[[tr('md.r.lf'),c.lf,B]],[[tr('md.r.prefs'),c.prefs,B]]);
   box.innerHTML='<div class="mdwho"><b>'+esc(U.full)+'</b> · ID '+esc(U.id||U.login)+' · '+esc(U.mail)+'</div>'+
     '<div class="tw"><table class="mdt"><thead><tr><th>'+tr('md.item')+'</th><th>'+tr('md.count')+'</th><th>'+tr('md.where')+'</th></tr></thead><tbody>'+
     rows.map(([l,n,w])=>'<tr><td>'+esc(l)+'</td><td class="num">'+n+'</td><td>'+esc(w)+'</td></tr>').join('')+'</tbody></table></div>'+
-    '<section class="mdpol"><h3>'+tr('md.policyT')+' <span class="chip warn">'+tr('md.policyChip')+'</span></h3><ul><li>'+esc(tr('md.p.del'))+'</li><li>'+esc(tr('md.p.keep'))+'</li><li>'+esc(tr('md.p.browser'))+'</li></ul></section>'+
+    '<section class="mdpol"><h3>'+tr('md.policyT')+' <span class="chip warn">'+tr('md.policyChip')+'</span></h3><ul><li>'+esc(tr('md.p.del'))+'</li><li>'+esc(tr('md.p.keep'))+'</li><li>'+esc(tr(srvOn()?'md.p.server':'md.p.browser'))+'</li></ul></section>'+
     '<section class="mddel"><h3>'+tr('md.delT')+'</h3>'+(mdMsgT?'<p class="attmsg" role="status">'+esc(mdMsgT)+'</p>':'')+
     (c.convs?(mdDel?'<div class="hiconfirm" role="alertdialog" aria-labelledby="md-q"><p id="md-q">'+esc(tr('md.delq',{n:c.convs}))+'</p><button type="button" class="primary danger" data-mdy>'+tr('md.delyes')+'</button><button type="button" class="ghost2" data-mdn>'+tr('md.delno')+'</button></div>'
       :'<button type="button" class="ghost2 danger" data-mdd aria-expanded="false">'+tr('md.delBtn')+'</button>'):'<p class="hint">'+esc(tr('md.nothing'))+'</p>')+'</section>'}

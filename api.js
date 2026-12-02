@@ -49,7 +49,7 @@ const HDAPI=(()=>{
     catch(_){throw{net:true}}finally{clearTimeout(tm)}
     if(r.status===401&&t&&!path.startsWith('/api/auth/')){expired();throw{auth:true}}
     let d=null;try{d=await r.json()}catch(_){}
-    if(!r.ok)throw{status:r.status,error:d&&d.error};
+    if(!r.ok)throw{status:r.status,error:d&&d.error,data:d};
     return d}
 
   /* the server stopped answering in the middle of the work: continue in this browser */
@@ -71,18 +71,26 @@ const HDAPI=(()=>{
     const n=t.name||k;return extra[k]||(extra[k]={role:'student',full:n,name:n,first:n,ini:n.charAt(0).toUpperCase(),color:'#5a6a80',major:'Information Systems',year:3,
       advisor:'Ayaulym',tuition:0,paid:0,due:null,hold:null,sch:'none',courses:[],login:k,id:k,mail:n.toLowerCase()+'@university.demo',dorm:null})}
 
-  /* ---------- server data in st (tickets, live chats) ---------- */
+  /* ---------- server data in st (SRV_KEYS in app.js: tickets, live chats, knowledge base …) ---------- */
   function attach(){const t=tok();
     if(attached||!t||!U||state==='offline'||(U.role==='guest'?t.role!=='guest':t.sub!==U.login))return false;
-    attached=true;srvKeep={tickets:st.tickets,live:st.live};st.tickets=[];st.live=[];
+    attached=true;srvKeep={};SRV_KEYS.forEach(k=>{srvKeep[k]=st[k]});
+    /* until the server answers: no tickets, chats or log; the knowledge base keeps a copy of the local one so the bot can answer */
+    st.tickets=[];st.live=[];st.events=[];st.convs={};summ=null;st.kb=JSON.parse(JSON.stringify(st.kb||[]));
     refresh();wsOpen();return true}
   function detach(){wsClose();outbox=[];if(!attached)return;attached=false;
-    if(srvKeep){st.tickets=srvKeep.tickets;st.live=srvKeep.live;srvKeep=null}}
+    if(srvKeep){SRV_KEYS.forEach(k=>{st[k]=srvKeep[k]});srvKeep=null}}
   async function refresh(){
     if(!await start())return attached&&fail();
-    try{const t=tok(),[tk,ls]=await Promise.all([t&&t.role!=='guest'?req('GET','/api/tickets'):null,req('GET','/api/chat/sessions')]);
+    try{const t=tok(),[tk,ls,kb,ev,cv,sm]=await Promise.all([t&&t.role!=='guest'?req('GET','/api/tickets'):null,req('GET','/api/chat/sessions'),req('GET','/api/kb'),t&&t.role==='staff'?req('GET','/api/events'):null,
+        t&&t.role!=='guest'?req('GET','/api/convs'):null,t&&t.role!=='guest'?req('GET','/api/me/summary'):null]);
       if(!attached)return;
       if(tk)st.tickets=tk;
+      st.kb=kbToday(kb);
+      if(ev)st.events=ev;                   /* staff: the log without names or IDs, for Analytics and Review */
+      if(cv){st.convs={[U.login]:cv};summ=sm;
+        /* after a reload the current conversation is shown again once it has arrived (unless the user has started a new one) */
+        if(curConv&&convGet(U.login,curConv)&&$('log').querySelectorAll('.row.me').length===0)loadChat()}
       const seen=ss.get('hd-seen')||{};
       st.live=ls.map(c=>liveMap(c,seen[c.id]!=null?seen[c.id]:c.msgs.length));
       if(liveMine()&&!mode)mode='live';      /* an open live chat continues after a reload */
@@ -117,6 +125,21 @@ const HDAPI=(()=>{
   function wsSend(o){if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true}
     if(!attached)return false;if(o.type!=='ping')outbox.push(o);return true}
 
+  /* an event from the server: staff keep the list for Analytics; for others it is not kept in the browser */
+  function evPut(e){if(e&&U&&U.role==='staff'){const i=st.events.findIndex(x=>x.id===e.id);if(i>=0)st.events[i]=e;else st.events.push(e);save()}return e}
+  /* a log entry or rating; without an answer the server is treated as gone and the entry is kept in this browser instead */
+  function evAdd(local,body){return req('POST','/api/events',body).then(evPut).catch(e=>{
+    if(e&&e.net){fail();if(local){st.events.push(Object.assign({uid:U&&U.role!=='guest'?U.login:null},local));save()}}return null})}
+  /* conversations: rows are sent in order (one queue); the first row of a new conversation creates it */
+  let convQ=Promise.resolve(),summ=null,summAt=0;
+  function convAdd(cid,isNew,m){convQ=convQ.then(()=>req('POST',isNew?'/api/convs':'/api/convs/'+encodeURIComponent(cid)+'/messages',isNew?{cid,msgs:[m]}:{msgs:[m]}))
+    .catch(e=>{if(e&&e.net)fail()});return convQ}
+  /* the numbers of "My data", read again at most every 5 s while the page shows them */
+  function summary(){if(Date.now()-summAt>5000){summAt=Date.now();req('GET','/api/me/summary').then(s=>{const ch=JSON.stringify(s)!==JSON.stringify(summ);summ=s;if(ch&&attached)sync()}).catch(()=>{})}
+    return summ}
+  /* a knowledge base entry from the server replaces the local one (or is added) */
+  function kbPut(e){const i=st.kb.findIndex(x=>x.id===e.id);if(i>=0)st.kb[i]=e;else st.kb.push(e);save();return e}
+
   return{
     start,wanted:()=>!off(),on:()=>attached,state:()=>state,sub:()=>{const t=tok();return t?t.sub:null},
     login,guest,logout,account,attach,fail,markSeen,notice:banner,
@@ -125,6 +148,17 @@ const HDAPI=(()=>{
     createTicket:o=>req('POST','/api/tickets',o).then(t=>{tkPut(t);save();return t}),
     patchTicket:(n,o)=>req('PATCH','/api/tickets/'+n,o).then(t=>{tkPut(t);save();return t}),
     rateTicket:(n,o)=>req('POST','/api/tickets/'+n+'/rating',o).then(t=>{tkPut(t);save();return t}),
+    /* knowledge base (staff): the server checks the three languages and the fields again and keeps every version */
+    /* question log and feedback */
+    evAdd,evEdit:(id,o)=>req('PATCH','/api/events/'+id,o).then(evPut).catch(()=>null),
+    evReview:id=>req('POST','/api/events/'+id+'/review').then(evPut),
+    /* conversation history and personal data */
+    convAdd,summary,
+    convDel:cid=>{convQ=convQ.then(()=>req('DELETE','/api/convs/'+encodeURIComponent(cid))).catch(e=>{if(e&&e.net)fail()});return convQ},
+    deleteHistory:()=>{convQ=convQ.then(()=>req('DELETE','/api/me/history')).then(()=>{summ=Object.assign({},summ,{ratings:0,questions:0,convs:0,msgs:0});sync()}).catch(e=>{if(e&&e.net)fail();else HDAPI.notice('api.err')});return convQ},
+    kbCreate:d=>req('POST','/api/kb',d).then(kbPut),
+    kbEdit:(id,d)=>req('PUT','/api/kb/'+encodeURIComponent(id),d).then(kbPut),
+    kbAct:(id,act)=>req('POST','/api/kb/'+encodeURIComponent(id)+'/'+act).then(kbPut),
     liveStart:(lang,hist)=>req('POST','/api/chat/sessions',{lang,hist:hist.slice(-16).map(h=>({me:!!h.me,t:String(h.t).slice(0,400)}))}).then(c=>{const x=livePut(c);save();return x}),
     wsSend
   }})();

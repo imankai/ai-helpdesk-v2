@@ -236,6 +236,38 @@ API (interactive documentation: https://helpdesk-v2-api-7ct2.onrender.com/docs):
 | `GET /api/chat/sessions/{id}/messages` | owner, staff | history |
 | `WS /ws/chat?token=…` | everyone signed in | `message`, `join` (staff), `close`; staff receive every session, others only their own |
 | `POST /api/ask` | everyone with a token | AI answer from the given knowledge base entries |
+| `GET /api/kb` | everyone with a token (visitors too) | published knowledge base entries with their active version; staff: all entries with every version and the log |
+| `POST /api/kb`, `PUT /api/kb/{id}` | staff | create / edit an entry; saved only with EN, KK and RU texts; every create or edit adds a version with author and date |
+| `POST /api/kb/{id}/archive`, `/restore`, `/rollback` | staff | status changes and rollback to the previous version, each logged with author and date |
+| `POST /api/events` | everyone with a token | question log entry (`q`), Helpful / Not helpful rating (`fb`), AI result (`ai`) or "Talk to staff" (`esc`); e-mail addresses and long numbers are removed |
+| `PATCH /api/events/{id}` | the author | change your own vote or add a comment |
+| `GET /api/events` | staff | the log and ratings **without names or IDs** (for Analytics and the Review queue) |
+| `POST /api/events/{id}/review` | staff | mark a "Not helpful" rating as reviewed |
+| `GET /api/analytics?period=today\|7\|30\|all` | staff | aggregated counts only (questions by topic, unanswered questions, ratings, escalations, AI results) |
+| `GET /api/convs?q=…` | student, staff | own conversations, newest first; `q` searches the messages |
+| `POST /api/convs`, `POST /api/convs/{cid}/messages` | student, staff | start / continue an own conversation (at most 30 conversations of 150 messages; message HTML is sanitized) |
+| `DELETE /api/convs/{cid}` | student, staff | delete an own conversation (someone else's: 404) |
+| `GET /api/me/summary` | student, staff | counts of what is stored about me: conversations, messages, ratings, questions |
+| `DELETE /api/me/history` | student, staff | Delete history (US28): own conversations and ratings are deleted and my ID is taken off the question log; tickets stay |
+
+**Data on the server and in the browser.** While signed in to the server, tickets, live chats, the knowledge base, the question log / ratings and the conversation history come from the database (visitors have no history); the browser keeps its own copy in `localStorage` for the offline mode. Room bookings, appointments, notifications and the other features still live only in `localStorage`.
+
+### Database tables (for the E/R diagram)
+
+| Table | Columns | Relations |
+|---|---|---|
+| `users` | id, login (unique), password_hash (bcrypt), role (student / staff), name | |
+| `tickets` | id (ticket number), student_id, who, office, description, status, priority, steps (JSON), replies (JSON), rating (JSON), created_at, updated_at | student_id = users.login |
+| `chat_sessions` | id, owner, owner_role, who, lang, status, staff_name, hist (JSON), created_at, updated_at | owner = users.login or a visitor token id |
+| `chat_messages` | id, session_id, kind, author, text, created_at | session_id → chat_sessions.id (cascade) |
+| `kb_entries` | id (text, e.g. `reg`), kind (faq / office / event / club / teacher / place), intent, status (published / archived), vn (active version), position, created_at, updated_at | |
+| `kb_versions` | id, entry_id, n, act (create / edit), author, created_at, cat, src, q (JSON: EN/KK/RU titles), a (JSON: EN/KK/RU texts), x (JSON: event / club / teacher fields) | entry_id → kb_entries.id (cascade); unique (entry_id, n) |
+| `kb_log` | id, entry_id, act (archive / restore / rollback), author, from_n, to_n, created_at | entry_id → kb_entries.id (cascade) |
+| `events` | id, kind (q / fb / ai / esc), intent, text, up, question, answer, comment, ai_result, role, owner, reviewed_at, created_at, updated_at | owner = users.login or a visitor token id (only for "my rating" and Delete history; never returned) |
+| `conversations` | id, cid (the front end's id), owner, created_at, updated_at | owner = users.login; unique (owner, cid) |
+| `conversation_messages` | id, conversation_id, cls (row class), html (sanitized bubble), text (for search), created_at | conversation_id → conversations.id (cascade) |
+
+Tables are created at start-up if they do not exist (`create_all`, no migrations; existing tables are never changed). **Each table is seeded on its own, only while it is empty**, so new tables get their demo data on a database that already has users and tickets; running the server again adds nothing. The knowledge base, event log and conversation seeds come from `backend/seed_data/kb.json`, `events.json` and `convs.json`, exported from the front end's own demo data by `backend/tools/export_seed.html` (open it from a web server at the repository root and save each block to the file named above it). Re-export them when the front end's demo data changes.
 
 **Server asleep.** A free Render service sleeps after about 15 minutes without requests and needs up to a minute to wake up. The page shows "Server is waking up…" for up to 60 s; if the server still does not answer, the site works in this browser (localStorage, `nlu.js`). A Neon database also wakes up in 1–2 s after idling: the server uses `pool_pre_ping`, `pool_recycle=300`, a 15 s connect timeout and retries at start-up.
 
@@ -280,4 +312,6 @@ Secrets are set in the Render dashboard, never committed. `backend/.env.example`
 - **Brute force:** 10 failed sign-ins from one IP in 10 minutes → 429 with `Retry-After`. The IP is the **last** address in `X-Forwarded-For` (the one Render's proxy adds); earlier addresses can be forged by the client and are ignored. Without the header (local run) the socket address is used.
 - **CORS:** only the origins in `ALLOWED_ORIGINS`; no cookies are used. The WebSocket checks `Origin` against the same list.
 - **Errors** reach the client only as a short code (`{"error":"invalid_token"}`, `{"error":"validation_error"}`, `{"error":"internal_error"}`); details stay in the server log. Tokens in WebSocket URLs are masked in the log.
-- **Data:** all demo data is fictional. The AI gets no personal data.
+- **Stored chat HTML** (conversation history) is passed through an allowlist sanitizer (`backend/sanitize.py`, standard library only): simple formatting tags and safe attributes only; scripts, event handlers, links, images and `url()` styles are removed.
+- **Analytics** never returns names or IDs; the author of a rating is kept only so that the user can change it and delete it (Delete history).
+- **Data:** all demo data is fictional. The AI gets no personal data (only the question and published knowledge base entries).

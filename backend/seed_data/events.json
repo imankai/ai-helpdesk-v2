@@ -1,0 +1,337 @@
+[
+ {
+  "k": "q",
+  "i": "reg",
+  "at": 1
+ },
+ {
+  "k": "q",
+  "i": "reg",
+  "at": -17999999
+ },
+ {
+  "k": "q",
+  "i": "reg",
+  "at": -35999999
+ },
+ {
+  "k": "q",
+  "i": "reg",
+  "at": -53999999
+ },
+ {
+  "k": "q",
+  "i": "reg",
+  "at": -71999999
+ },
+ {
+  "k": "q",
+  "i": "reg",
+  "at": -89999999
+ },
+ {
+  "k": "q",
+  "i": "reg",
+  "at": -107999999
+ },
+ {
+  "k": "q",
+  "i": "reg",
+  "at": -125999999
+ },
+ {
+  "k": "q",
+  "i": "reg",
+  "at": -143999999
+ },
+ {
+  "k": "q",
+  "i": "bill",
+  "at": -161999999
+ },
+ {
+  "k": "q",
+  "i": "bill",
+  "at": -179999999
+ },
+ {
+  "k": "q",
+  "i": "bill",
+  "at": -197999999
+ },
+ {
+  "k": "q",
+  "i": "bill",
+  "at": -215999999
+ },
+ {
+  "k": "q",
+  "i": "bill",
+  "at": -233999999
+ },
+ {
+  "k": "q",
+  "i": "bill",
+  "at": -251999999
+ },
+ {
+  "k": "q",
+  "i": "bill",
+  "at": -269999999
+ },
+ {
+  "k": "q",
+  "i": "pw",
+  "at": -287999999
+ },
+ {
+  "k": "q",
+  "i": "pw",
+  "at": -305999999
+ },
+ {
+  "k": "q",
+  "i": "pw",
+  "at": -323999999
+ },
+ {
+  "k": "q",
+  "i": "pw",
+  "at": -341999999
+ },
+ {
+  "k": "q",
+  "i": "pw",
+  "at": -359999999
+ },
+ {
+  "k": "q",
+  "i": "pw",
+  "at": -377999999
+ },
+ {
+  "k": "q",
+  "i": "adv",
+  "at": -395999999
+ },
+ {
+  "k": "q",
+  "i": "adv",
+  "at": -413999999
+ },
+ {
+  "k": "q",
+  "i": "adv",
+  "at": -431999999
+ },
+ {
+  "k": "q",
+  "i": "adv",
+  "at": -449999999
+ },
+ {
+  "k": "q",
+  "i": "adv",
+  "at": -467999999
+ },
+ {
+  "k": "q",
+  "i": "wifi",
+  "at": -485999999
+ },
+ {
+  "k": "q",
+  "i": "wifi",
+  "at": -503999999
+ },
+ {
+  "k": "q",
+  "i": "wifi",
+  "at": -521999999
+ },
+ {
+  "k": "q",
+  "i": "wifi",
+  "at": -539999999
+ },
+ {
+  "k": "q",
+  "i": "adddrop",
+  "at": -557999999
+ },
+ {
+  "k": "q",
+  "i": "adddrop",
+  "at": -575999999
+ },
+ {
+  "k": "q",
+  "i": "adddrop",
+  "at": -593999999
+ },
+ {
+  "k": "q",
+  "i": "hours",
+  "at": -611999999
+ },
+ {
+  "k": "q",
+  "i": "hours",
+  "at": -629999999
+ },
+ {
+  "k": "q",
+  "i": "fb",
+  "t": "Is there a summer school this year?",
+  "at": -14399999
+ },
+ {
+  "k": "q",
+  "i": "fb",
+  "t": "Can I pay tuition in installments?",
+  "at": -158399999
+ },
+ {
+  "k": "q",
+  "i": "fb",
+  "t": "Is there a summer school this year?",
+  "at": -302399999
+ },
+ {
+  "k": "q",
+  "i": "fb",
+  "t": "How do I get a student ID card?",
+  "at": -446399999
+ },
+ {
+  "k": "esc",
+  "at": -21599999
+ },
+ {
+  "k": "esc",
+  "at": -107999999
+ },
+ {
+  "k": "esc",
+  "at": -287999999
+ },
+ {
+  "k": "esc",
+  "at": -719999999
+ },
+ {
+  "k": "esc",
+  "at": -1439999999
+ },
+ {
+  "k": "fb",
+  "v": true,
+  "at": -10799999
+ },
+ {
+  "k": "fb",
+  "v": true,
+  "at": -21599999
+ },
+ {
+  "k": "fb",
+  "v": true,
+  "at": -32399999
+ },
+ {
+  "k": "fb",
+  "v": true,
+  "at": -43199999
+ },
+ {
+  "k": "fb",
+  "v": true,
+  "at": -64799999
+ },
+ {
+  "k": "fb",
+  "v": true,
+  "at": -75599999
+ },
+ {
+  "k": "fb",
+  "v": true,
+  "at": -86399999
+ },
+ {
+  "k": "fb",
+  "v": true,
+  "at": -97199999
+ },
+ {
+  "k": "fb",
+  "v": true,
+  "at": -118799999
+ },
+ {
+  "k": "fb",
+  "v": true,
+  "at": -129599999
+ },
+ {
+  "k": "fb",
+  "v": true,
+  "at": -140399999
+ },
+ {
+  "k": "fb",
+  "v": true,
+  "at": -151199999
+ },
+ {
+  "k": "fb",
+  "v": true,
+  "at": -172799999
+ },
+ {
+  "k": "fb",
+  "v": true,
+  "at": -183599999
+ },
+ {
+  "k": "fb",
+  "v": false,
+  "at": -10799999,
+  "role": "guest",
+  "uid": null,
+  "q": "Where is the library?",
+  "a": "The campus map does not include services such as the library, canteen, gym or registrar yet. Please ask at the information desk.",
+  "c": "Please add the library to the map."
+ },
+ {
+  "k": "fb",
+  "v": false,
+  "at": -53999999,
+  "role": "student",
+  "uid": "24010303",
+  "q": "Can I pay tuition in installments?",
+  "a": "I'm not sure about that, so I won't guess. Contact the Student Service Center.",
+  "c": "No answer about installments."
+ },
+ {
+  "k": "fb",
+  "v": false,
+  "at": -107999999,
+  "role": "student",
+  "uid": "24010301",
+  "q": "How do I reset my password?",
+  "a": "Open the Student Portal login page and choose “Forgot password”.",
+  "c": ""
+ },
+ {
+  "k": "fb",
+  "v": false,
+  "at": -161999999,
+  "role": "guest",
+  "uid": null,
+  "q": "What are the Student Service Center hours?",
+  "a": "Mon–Fri 9:00–18:00.",
+  "c": "Is it open on Saturday?",
+  "rev": -143999999
+ }
+]

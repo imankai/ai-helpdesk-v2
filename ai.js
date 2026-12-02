@@ -12,7 +12,7 @@ function aiOn(){try{return localStorage.getItem(AI_KEY)!=='0'}catch(_){return tr
 function aiServed(){return typeof HDAPI!=='undefined'?HDAPI.aiReady():location.protocol!=='file:'}
 const aiSet=on=>{try{localStorage.setItem(AI_KEY,on?'1':'0')}catch(_){}};
 /* answers, "not in the knowledge base" and fallbacks are counted for Analytics (not for staff testing in the chat, like logQ) */
-function aiLog(r){if(U&&U.role==='staff')return;st.events.push({k:'ai',r,at:Date.now()});save()}
+function aiLog(r){if(U&&U.role==='staff')return;if(typeof srvOn==='function'&&srvOn())return HDAPI.evAdd({k:'ai',r,at:Date.now()},{kind:'ai',result:r});st.events.push({k:'ai',r,at:Date.now()});save()}
 
 /* a question about the user's own data never goes to the AI, even if the engine did not route it: any topic with a personal handler,
    or words such as balance, grades, GPA, attendance, ticket, my ID */
