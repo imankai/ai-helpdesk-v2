@@ -1,0 +1,260 @@
+[
+ {
+  "uid": "24010301",
+  "convs": [
+   {
+    "id": "d-24010301-add",
+    "at": -611999999,
+    "upd": -611874999,
+    "msgs": [
+     {
+      "c": "row me",
+      "h": "<div class=\"av\" style=\"background:#a63a82;color:#fff\">K</div><div class=\"bub\">When is the add/drop deadline?</div>",
+      "t": "When is the add/drop deadline?",
+      "at": -611999999
+     },
+     {
+      "c": "row",
+      "h": "<div class=\"av\">HD</div><div class=\"bub\">Add/drop for Spring 2027 closes on 23.01.2027.<span class=\"src\" data-l=\"Source\">Academic calendar</span></div>",
+      "t": "Add/drop for Spring 2027 closes on 23.01.2027.Academic calendar",
+      "at": -611994999
+     },
+     {
+      "c": "row me",
+      "h": "<div class=\"av\" style=\"background:#a63a82;color:#fff\">K</div><div class=\"bub\">How do I register for courses?</div>",
+      "t": "How do I register for courses?",
+      "at": -611879999
+     },
+     {
+      "c": "row",
+      "h": "<div class=\"av\">HD</div><div class=\"bub\">Registration for Spring 2027 is open 30.11–07.12.2026 in Student Portal → Registration. Holds and missing prerequisites block registration. Ask the assistant to check yours.<span class=\"src\" data-l=\"Source\">Student Portal · Registration</span></div>",
+      "t": "Registration for Spring 2027 is open 30.11–07.12.2026 in Student Portal → Registration. Holds and missing prerequisites block registration. Ask the assistant to check yours.Student Portal · Registration",
+      "at": -611874999
+     }
+    ]
+   },
+   {
+    "id": "d-1-lib",
+    "at": -190799999,
+    "upd": -190794999,
+    "msgs": [
+     {
+      "c": "row me",
+      "h": "<div class=\"av\" style=\"background:#a63a82;color:#fff\">K</div><div class=\"bub\">Где библиотека?</div>",
+      "t": "Где библиотека?",
+      "at": -190799999
+     },
+     {
+      "c": "row",
+      "h": "<div class=\"av\">HD</div><div class=\"bub\"><b class=\"t\">Библиотека</b>Библиотека — отдельное трёхэтажное здание севернее корпуса D, в северном конце главного коридора. Там книжный фонд и читальные залы; спросите у ассистента, есть ли нужная книга.<span class=\"src\" data-l=\"Источник\">Карта кампуса</span></div>",
+      "t": "БиблиотекаБиблиотека — отдельное трёхэтажное здание севернее корпуса D, в северном конце главного коридора. Там книжный фонд и читальные залы; спросите у ассистента, есть ли нужная книга.Карта кампуса",
+      "at": -190794999
+     }
+    ]
+   },
+   {
+    "id": "d-1-hours",
+    "at": -1036799999,
+    "upd": -1036794999,
+    "msgs": [
+     {
+      "c": "row me",
+      "h": "<div class=\"av\" style=\"background:#a63a82;color:#fff\">K</div><div class=\"bub\">What are the Student Service Center hours?</div>",
+      "t": "What are the Student Service Center hours?",
+      "at": -1036799999
+     },
+     {
+      "c": "row",
+      "h": "<div class=\"av\">HD</div><div class=\"bub\">Student Service Center: Mon–Fri 9:00–18:00, room H204.<span class=\"src\" data-l=\"Source\">Student Service Center page</span></div>",
+      "t": "Student Service Center: Mon–Fri 9:00–18:00, room H204.Student Service Center page",
+      "at": -1036794999
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "uid": "24010302",
+  "convs": [
+   {
+    "id": "d-24010302-add",
+    "at": -608399999,
+    "upd": -608274999,
+    "msgs": [
+     {
+      "c": "row me",
+      "h": "<div class=\"av\" style=\"background:#2f6fd0;color:#fff\">I</div><div class=\"bub\">When is the add/drop deadline?</div>",
+      "t": "When is the add/drop deadline?",
+      "at": -608399999
+     },
+     {
+      "c": "row",
+      "h": "<div class=\"av\">HD</div><div class=\"bub\">Add/drop for Spring 2027 closes on 23.01.2027.<span class=\"src\" data-l=\"Source\">Academic calendar</span></div>",
+      "t": "Add/drop for Spring 2027 closes on 23.01.2027.Academic calendar",
+      "at": -608394999
+     },
+     {
+      "c": "row me",
+      "h": "<div class=\"av\" style=\"background:#2f6fd0;color:#fff\">I</div><div class=\"bub\">How do I register for courses?</div>",
+      "t": "How do I register for courses?",
+      "at": -608279999
+     },
+     {
+      "c": "row",
+      "h": "<div class=\"av\">HD</div><div class=\"bub\">Registration for Spring 2027 is open 30.11–07.12.2026 in Student Portal → Registration. Holds and missing prerequisites block registration. Ask the assistant to check yours.<span class=\"src\" data-l=\"Source\">Student Portal · Registration</span></div>",
+      "t": "Registration for Spring 2027 is open 30.11–07.12.2026 in Student Portal → Registration. Holds and missing prerequisites block registration. Ask the assistant to check yours.Student Portal · Registration",
+      "at": -608274999
+     }
+    ]
+   },
+   {
+    "id": "d-2-wifi",
+    "at": -273599999,
+    "upd": -273594999,
+    "msgs": [
+     {
+      "c": "row me",
+      "h": "<div class=\"av\" style=\"background:#2f6fd0;color:#fff\">I</div><div class=\"bub\">Wi-Fi қосылмайды</div>",
+      "t": "Wi-Fi қосылмайды",
+      "at": -273599999
+     },
+     {
+      "c": "row",
+      "h": "<div class=\"av\">HD</div><div class=\"bub\"><ol><li>«University-WiFi» желісін таңдаңыз.</li><li>Студенттік ID және порталдың құпиясөзімен кіріңіз.</li><li>Қосылмаса, желіні ұмытып, қайта қосылыңыз.</li></ol><span class=\"src\" data-l=\"Дереккөз\">IT Support · Өз бетінше шешу</span></div>",
+      "t": "«University-WiFi» желісін таңдаңыз.Студенттік ID және порталдың құпиясөзімен кіріңіз.Қосылмаса, желіні ұмытып, қайта қосылыңыз.IT Support · Өз бетінше шешу",
+      "at": -273594999
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "uid": "24010303",
+  "convs": [
+   {
+    "id": "d-24010303-add",
+    "at": -615599999,
+    "upd": -615474999,
+    "msgs": [
+     {
+      "c": "row me",
+      "h": "<div class=\"av\" style=\"background:#c2570c;color:#fff\">K</div><div class=\"bub\">Когда заканчивается add/drop?</div>",
+      "t": "Когда заканчивается add/drop?",
+      "at": -615599999
+     },
+     {
+      "c": "row",
+      "h": "<div class=\"av\">HD</div><div class=\"bub\">Add/drop на весну 2027 закрывается 23.01.2027.<span class=\"src\" data-l=\"Источник\">Академический календарь</span></div>",
+      "t": "Add/drop на весну 2027 закрывается 23.01.2027.Академический календарь",
+      "at": -615594999
+     },
+     {
+      "c": "row me",
+      "h": "<div class=\"av\" style=\"background:#c2570c;color:#fff\">K</div><div class=\"bub\">Как зарегистрироваться на курсы?</div>",
+      "t": "Как зарегистрироваться на курсы?",
+      "at": -615479999
+     },
+     {
+      "c": "row",
+      "h": "<div class=\"av\">HD</div><div class=\"bub\">Регистрация на весну 2027 открыта 30.11–07.12.2026 в Student Portal → Registration. Блокировки и невыполненные пререквизиты мешают регистрации. Попросите ассистента проверить ваши.<span class=\"src\" data-l=\"Источник\">Student Portal · Регистрация</span></div>",
+      "t": "Регистрация на весну 2027 открыта 30.11–07.12.2026 в Student Portal → Registration. Блокировки и невыполненные пререквизиты мешают регистрации. Попросите ассистента проверить ваши.Student Portal · Регистрация",
+      "at": -615474999
+     }
+    ]
+   },
+   {
+    "id": "d-3-pw",
+    "at": -107999999,
+    "upd": -107994999,
+    "msgs": [
+     {
+      "c": "row me",
+      "h": "<div class=\"av\" style=\"background:#c2570c;color:#fff\">K</div><div class=\"bub\">I forgot my password</div>",
+      "t": "I forgot my password",
+      "at": -107999999
+     },
+     {
+      "c": "row",
+      "h": "<div class=\"av\">HD</div><div class=\"bub\"><ol><li>Open the Student Portal and click “Forgot password”.</li><li>Open the link sent to your university email.</li><li>Set a new password and log in again.</li></ol><span class=\"src\" data-l=\"Source\">IT Support · Self-help</span></div>",
+      "t": "Open the Student Portal and click “Forgot password”.Open the link sent to your university email.Set a new password and log in again.IT Support · Self-help",
+      "at": -107994999
+     }
+    ]
+   },
+   {
+    "id": "d-3-hours",
+    "at": -863999999,
+    "upd": -863994999,
+    "msgs": [
+     {
+      "c": "row me",
+      "h": "<div class=\"av\" style=\"background:#c2570c;color:#fff\">K</div><div class=\"bub\">Когда работает Центр обслуживания студентов?</div>",
+      "t": "Когда работает Центр обслуживания студентов?",
+      "at": -863999999
+     },
+     {
+      "c": "row",
+      "h": "<div class=\"av\">HD</div><div class=\"bub\">Центр обслуживания студентов: пн–пт 9:00–18:00, кабинет H204.<span class=\"src\" data-l=\"Источник\">Центр обслуживания студентов</span></div>",
+      "t": "Центр обслуживания студентов: пн–пт 9:00–18:00, кабинет H204.Центр обслуживания студентов",
+      "at": -863994999
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "uid": "24010304",
+  "convs": [
+   {
+    "id": "d-24010304-add",
+    "at": -622799999,
+    "upd": -622674999,
+    "msgs": [
+     {
+      "c": "row me",
+      "h": "<div class=\"av\" style=\"background:#167a50;color:#fff\">Z</div><div class=\"bub\">Add/drop мерзімі қашан?</div>",
+      "t": "Add/drop мерзімі қашан?",
+      "at": -622799999
+     },
+     {
+      "c": "row",
+      "h": "<div class=\"av\">HD</div><div class=\"bub\">2027 көктемгі семестрде пәндерді қосу/алып тастау 23.01.2027 күні жабылады.<span class=\"src\" data-l=\"Дереккөз\">Академиялық күнтізбе</span></div>",
+      "t": "2027 көктемгі семестрде пәндерді қосу/алып тастау 23.01.2027 күні жабылады.Академиялық күнтізбе",
+      "at": -622794999
+     },
+     {
+      "c": "row me",
+      "h": "<div class=\"av\" style=\"background:#167a50;color:#fff\">Z</div><div class=\"bub\">Курстарға қалай тіркелемін?</div>",
+      "t": "Курстарға қалай тіркелемін?",
+      "at": -622679999
+     },
+     {
+      "c": "row",
+      "h": "<div class=\"av\">HD</div><div class=\"bub\">Көктемгі 2027 семестрге тіркелу 30.11–07.12.2026 аралығында Student Portal → Registration бөлімінде өтеді. Шектеулер мен орындалмаған пререквизиттер тіркелуге кедергі келтіреді. Өзіңіздікін тексеру үшін көмекшіден сұраңыз.<span class=\"src\" data-l=\"Дереккөз\">Student Portal · Тіркелу</span></div>",
+      "t": "Көктемгі 2027 семестрге тіркелу 30.11–07.12.2026 аралығында Student Portal → Registration бөлімінде өтеді. Шектеулер мен орындалмаған пререквизиттер тіркелуге кедергі келтіреді. Өзіңіздікін тексеру үшін көмекшіден сұраңыз.Student Portal · Тіркелу",
+      "at": -622674999
+     }
+    ]
+   },
+   {
+    "id": "d-4-food",
+    "at": -179999999,
+    "upd": -179994999,
+    "msgs": [
+     {
+      "c": "row me",
+      "h": "<div class=\"av\" style=\"background:#167a50;color:#fff\">Z</div><div class=\"bub\">Где столовая?</div>",
+      "t": "Где столовая?",
+      "at": -179999999
+     },
+     {
+      "c": "row",
+      "h": "<div class=\"av\">HD</div><div class=\"bub\"><b class=\"t\">Столовая</b>Столовая — напротив корпуса F, через главный коридор: горячие блюда, перекусы и напитки.<span class=\"src\" data-l=\"Источник\">Карта кампуса</span></div>",
+      "t": "СтоловаяСтоловая — напротив корпуса F, через главный коридор: горячие блюда, перекусы и напитки.Карта кампуса",
+      "at": -179994999
+     }
+    ]
+   }
+  ]
+ }
+]

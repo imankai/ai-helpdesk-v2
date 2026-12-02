@@ -244,8 +244,13 @@ API (interactive documentation: https://helpdesk-v2-api-7ct2.onrender.com/docs):
 | `GET /api/events` | staff | the log and ratings **without names or IDs** (for Analytics and the Review queue) |
 | `POST /api/events/{id}/review` | staff | mark a "Not helpful" rating as reviewed |
 | `GET /api/analytics?period=today\|7\|30\|all` | staff | aggregated counts only (questions by topic, unanswered questions, ratings, escalations, AI results) |
+| `GET /api/convs?q=…` | student, staff | own conversations, newest first; `q` searches the messages |
+| `POST /api/convs`, `POST /api/convs/{cid}/messages` | student, staff | start / continue an own conversation (at most 30 conversations of 150 messages; message HTML is sanitized) |
+| `DELETE /api/convs/{cid}` | student, staff | delete an own conversation (someone else's: 404) |
+| `GET /api/me/summary` | student, staff | counts of what is stored about me: conversations, messages, ratings, questions |
+| `DELETE /api/me/history` | student, staff | Delete history (US28): own conversations and ratings are deleted and my ID is taken off the question log; tickets stay |
 
-**Data on the server and in the browser.** While signed in to the server, tickets, live chats, the knowledge base and the question log / ratings come from the database; the browser keeps its own copy in `localStorage` for the offline mode. Room bookings, appointments, notifications and the other features still live only in `localStorage`.
+**Data on the server and in the browser.** While signed in to the server, tickets, live chats, the knowledge base, the question log / ratings and the conversation history come from the database (visitors have no history); the browser keeps its own copy in `localStorage` for the offline mode. Room bookings, appointments, notifications and the other features still live only in `localStorage`.
 
 ### Database tables (for the E/R diagram)
 
@@ -259,8 +264,10 @@ API (interactive documentation: https://helpdesk-v2-api-7ct2.onrender.com/docs):
 | `kb_versions` | id, entry_id, n, act (create / edit), author, created_at, cat, src, q (JSON: EN/KK/RU titles), a (JSON: EN/KK/RU texts), x (JSON: event / club / teacher fields) | entry_id → kb_entries.id (cascade); unique (entry_id, n) |
 | `kb_log` | id, entry_id, act (archive / restore / rollback), author, from_n, to_n, created_at | entry_id → kb_entries.id (cascade) |
 | `events` | id, kind (q / fb / ai / esc), intent, text, up, question, answer, comment, ai_result, role, owner, reviewed_at, created_at, updated_at | owner = users.login or a visitor token id (only for "my rating" and Delete history; never returned) |
+| `conversations` | id, cid (the front end's id), owner, created_at, updated_at | owner = users.login; unique (owner, cid) |
+| `conversation_messages` | id, conversation_id, cls (row class), html (sanitized bubble), text (for search), created_at | conversation_id → conversations.id (cascade) |
 
-Tables are created at start-up if they do not exist (`create_all`, no migrations; existing tables are never changed). **Each table is seeded on its own, only while it is empty**, so new tables get their demo data on a database that already has users and tickets; running the server again adds nothing. The knowledge base and event log seeds come from `backend/seed_data/kb.json` and `events.json`, exported from the front end's own demo data by `backend/tools/export_seed.html` (open it from a web server at the repository root and save each block to the file named above it). Re-export them when the front end's demo data changes.
+Tables are created at start-up if they do not exist (`create_all`, no migrations; existing tables are never changed). **Each table is seeded on its own, only while it is empty**, so new tables get their demo data on a database that already has users and tickets; running the server again adds nothing. The knowledge base, event log and conversation seeds come from `backend/seed_data/kb.json`, `events.json` and `convs.json`, exported from the front end's own demo data by `backend/tools/export_seed.html` (open it from a web server at the repository root and save each block to the file named above it). Re-export them when the front end's demo data changes.
 
 **Server asleep.** A free Render service sleeps after about 15 minutes without requests and needs up to a minute to wake up. The page shows "Server is waking up…" for up to 60 s; if the server still does not answer, the site works in this browser (localStorage, `nlu.js`). A Neon database also wakes up in 1–2 s after idling: the server uses `pool_pre_ping`, `pool_recycle=300`, a 15 s connect timeout and retries at start-up.
 
@@ -305,4 +312,6 @@ Secrets are set in the Render dashboard, never committed. `backend/.env.example`
 - **Brute force:** 10 failed sign-ins from one IP in 10 minutes → 429 with `Retry-After`. The IP is the **last** address in `X-Forwarded-For` (the one Render's proxy adds); earlier addresses can be forged by the client and are ignored. Without the header (local run) the socket address is used.
 - **CORS:** only the origins in `ALLOWED_ORIGINS`; no cookies are used. The WebSocket checks `Origin` against the same list.
 - **Errors** reach the client only as a short code (`{"error":"invalid_token"}`, `{"error":"validation_error"}`, `{"error":"internal_error"}`); details stay in the server log. Tokens in WebSocket URLs are masked in the log.
-- **Data:** all demo data is fictional. The AI gets no personal data.
+- **Stored chat HTML** (conversation history) is passed through an allowlist sanitizer (`backend/sanitize.py`, standard library only): simple formatting tags and safe attributes only; scripts, event handlers, links, images and `url()` styles are removed.
+- **Analytics** never returns names or IDs; the author of a rating is kept only so that the user can change it and delete it (Delete history).
+- **Data:** all demo data is fictional. The AI gets no personal data (only the question and published knowledge base entries).

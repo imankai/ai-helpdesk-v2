@@ -151,3 +151,34 @@ class Event(Base):
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+# ---------- conversation history (US23): the user's own chat conversations ----------
+class Conversation(Base):
+    """One chat conversation of a signed-in student or staff member (visitors have none). cid is the id the front end gave it."""
+    __tablename__ = "conversations"
+    __table_args__ = (UniqueConstraint("owner", "cid"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    cid: Mapped[str] = mapped_column(String(64))
+    owner: Mapped[str] = mapped_column(String(64), index=True)               # users.login
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    messages: Mapped[list["ConversationMessage"]] = relationship(
+        back_populates="conversation", order_by="ConversationMessage.id", cascade="all, delete-orphan")
+
+
+class ConversationMessage(Base):
+    """One row of a conversation as the chat shows it: cls is the row's class ("row me" = the user), html the sanitized
+    bubble markup, text its plain text for search."""
+    __tablename__ = "conversation_messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"), index=True)
+    cls: Mapped[str] = mapped_column(String(40))
+    html: Mapped[str] = mapped_column(Text)
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    conversation: Mapped[Conversation] = relationship(back_populates="messages")

@@ -447,13 +447,17 @@ const convTitle=c=>{const m=c.msgs.find(x=>x.c==='row me')||c.msgs[0];return m?m
 /* keyword search in every message of the user's own conversations ("add/drop" also finds "add drop") */
 const histHit=(t,q)=>{const a=t.toLowerCase(),b=q.trim().toLowerCase(),nb=nluNorm(q);return!!b&&(a.includes(b)||(!!nb&&nluNorm(t).includes(nb)))};
 const convSearch=(uid,q)=>convList(uid).filter(c=>c.msgs.some(m=>histHit(m.t,q)));
-function convDelete(uid,id){const l=convsOf(uid),i=l.findIndex(c=>c.id===id);if(i<0)return false;l.splice(i,1);if(curConv===id)curConv=null;save();return true}
+function convDelete(uid,id){const l=convsOf(uid),i=l.findIndex(c=>c.id===id);if(i<0)return false;l.splice(i,1);if(curConv===id)curConv=null;
+  if(srvOn())HDAPI.convDel(id);       /* v2: deleted on the server too */
+  save();return true}
 const convKeep=id=>{try{sessionStorage.setItem('hd-conv',JSON.stringify({login:U.login,id}))}catch(_){}};
 /* a conversation is created by its first question (the greeting alone is not a conversation) */
 function rec(c,h){if(!histOn())return;
   let cv=curConv&&convGet(U.login,curConv);
   if(!cv){if(c!=='row me')return;const at=Date.now();cv={id:'c'+at+Math.random().toString(36).slice(2,6),at,upd:at,msgs:[]};
-    const l=convsOf(U.login);l.push(cv);if(l.length>CONV_MAX)l.splice(l.indexOf(convList(U.login).pop()),1);curConv=cv.id;convKeep(cv.id)}
+    const l=convsOf(U.login);l.push(cv);if(l.length>CONV_MAX)l.splice(l.indexOf(convList(U.login).pop()),1);curConv=cv.id;convKeep(cv.id);
+    if(srvOn())HDAPI.convAdd(cv.id,true,{c,h})}
+  else if(srvOn())HDAPI.convAdd(cv.id,false,{c,h});       /* v2: the row is stored on the server (sanitized there) */
   cv.msgs.push({c,h,t:rowText(h),at:Date.now()});if(cv.msgs.length>CONV_MSGS)cv.msgs.shift();cv.upd=Date.now();save()}
 /* the chat shows the current conversation, or a fresh greeting */
 function loadChat(){const log=$('log'),cv=histOn()&&curConv&&convGet(U.login,curConv);log.innerHTML='';
@@ -473,7 +477,7 @@ const avatar=n=>{const a=Object.values(ACCOUNTS).find(x=>x.name===n);
   return '<span class="av sm" style="background:'+(a?a.color:'#5a6a80')+';color:#fff">'+esc(a?a.ini:n.split(/[ .]/).map(s=>s[0]).join('').slice(0,2).toUpperCase())+'</span>'};
 /* v2 server (api.js): while signed in to the server, the parts of st in SRV_KEYS hold the server's data and srvKeep the browser's
    own copies, which are what is saved in localStorage (so the offline mode keeps working and other tabs are not overwritten) */
-const SRV_KEYS=['tickets','live','kb','events'];
+const SRV_KEYS=['tickets','live','kb','events','convs'];
 let srvKeep=null;
 const srvOn=()=>!!srvKeep;
 const stSwap=s=>{if(srvKeep){SRV_KEYS.forEach(k=>{srvKeep[k]=s[k];s[k]=st[k]})}return s};
@@ -1628,13 +1632,19 @@ Object.assign(H,{
 /* ---------- personal data (US28): what is stored about the signed-in user in this browser, and "Delete history".
    Delete history removes the user's conversations and answer ratings and takes the user's ID off the question log of Analytics;
    tickets, housing requests, Lost & Found requests, bookings and appointments (official requests) stay. ---------- */
-function myData(uid){const ev=st.events||[];return{
+function myData(uid){const ev=st.events||[],srv=srvOn()&&HDAPI.summary();
+  /* v2: ratings and questions are on the server, which reports only their numbers */
+  if(srv)return Object.assign(myDataLocal(uid,ev),{ratings:srv.ratings,questions:srv.questions});
+  return myDataLocal(uid,ev)}
+function myDataLocal(uid,ev){return{
   convs:convsOf(uid).length,msgs:convsOf(uid).reduce((a,c)=>a+c.msgs.length,0),
   ratings:ev.filter(e=>e.k==='fb'&&e.uid===uid).length,questions:ev.filter(e=>e.k==='q'&&e.uid===uid).length,
   tickets:st.tickets.filter(t=>t.uid===uid).length,housing:(st.housing||[]).filter(h=>h.uid===uid).length,lf:(st.lf?st.lf.reqs:[]).filter(r=>r.uid===uid).length,
   rooms:(st.rooms||[]).filter(b=>b.uid===uid).length,appts:st.appts.filter(a=>a.who===uid).length,notes:st.notes.filter(n=>n.uid===uid).length,
   prefs:(st.prefs[uid]?1:0)+((st.evreg||{})[uid]||[]).length+((st.dismiss||{})[uid]||[]).length}}
 function deleteHistory(uid){stFresh();const n=convsOf(uid).length;
+  /* v2: the server deletes the conversations and ratings and takes the ID off the question log; tickets stay */
+  if(srvOn()){st.convs[uid]=[];HDAPI.deleteHistory();if(U&&U.login===uid){curConv=null;try{sessionStorage.removeItem('hd-conv')}catch(_){}}save();return n}
   st.convs[uid]=[];st.events=st.events.filter(e=>!(e.k==='fb'&&e.uid===uid));st.events.forEach(e=>{if(e.k==='q'&&e.uid===uid)e.uid=null});
   if(U&&U.login===uid){curConv=null;try{sessionStorage.removeItem('hd-conv')}catch(_){}}
   save();return n}

@@ -1,5 +1,5 @@
 """Demo data: users 24010301-24010306 and staff (password demo123, stored only as a bcrypt hash), the demo tickets of app.js
-and, from backend/seed_data/*.json (exported from the front end), the knowledge base and the event log. Everything is fictional.
+and, from backend/seed_data/*.json (exported from the front end), the knowledge base, the event log and the conversation history. Everything is fictional.
 
     python seed.py          creates the tables and seeds an empty database
     python seed.py --reset  drops all tables first (demo data only!)
@@ -18,7 +18,8 @@ from sqlalchemy.orm import Session
 
 import models  # noqa: F401 - registers the tables
 from db import Base, SessionLocal, engine
-from models import Event, KbEntry, KbVersion, Ticket, User
+from models import Conversation, ConversationMessage, Event, KbEntry, KbVersion, Ticket, User
+from sanitize import clean_html, text_of
 from security import hash_password
 
 log = logging.getLogger("helpdesk.seed")
@@ -123,8 +124,24 @@ def seed_events(db: Session) -> int:
     return len(rows)
 
 
+def seed_convs(db: Session) -> int:
+    """Demo conversation history of the demo students (front end: seedConvs)."""
+    if not _empty(db, Conversation):
+        return 0
+    now, n = datetime.now(timezone.utc), 0
+    for u in load_seed("convs"):
+        for c in u["convs"]:
+            conv = Conversation(cid=c["id"], owner=u["uid"], created_at=_at(now, c["at"]), updated_at=_at(now, c["upd"]))
+            for m in c["msgs"]:
+                html = clean_html(m["h"])
+                conv.messages.append(ConversationMessage(cls=m["c"], html=html, text=m.get("t") or text_of(html), created_at=_at(now, m["at"])))
+            db.add(conv)
+            n += 1
+    return n
+
+
 # one seeder per table: each runs only while its own table is empty (the production database already has users and tickets)
-SEEDERS = [("users", seed_users), ("tickets", seed_tickets), ("kb_entries", seed_kb), ("events", seed_events)]
+SEEDERS = [("users", seed_users), ("tickets", seed_tickets), ("kb_entries", seed_kb), ("events", seed_events), ("conversations", seed_convs)]
 
 
 def seed_all() -> dict[str, int]:
