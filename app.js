@@ -463,11 +463,15 @@ const money=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₸';
 const dmy=iso=>iso.split('-').reverse().join('.');
 const avatar=n=>{const a=Object.values(ACCOUNTS).find(x=>x.name===n);
   return '<span class="av sm" style="background:'+(a?a.color:'#5a6a80')+';color:#fff">'+esc(a?a.ini:n.split(/[ .]/).map(s=>s[0]).join('').slice(0,2).toUpperCase())+'</span>'};
-/* v2 server (api.js): while signed in to the server, st.tickets and st.live hold the server's data and srvKeep the browser's own
-   copies, which are what is saved in localStorage (so the offline mode keeps working and other tabs are not overwritten) */
+/* v2 server (api.js): while signed in to the server, the parts of st in SRV_KEYS hold the server's data and srvKeep the browser's
+   own copies, which are what is saved in localStorage (so the offline mode keeps working and other tabs are not overwritten) */
+const SRV_KEYS=['tickets','live','kb'];
 let srvKeep=null;
 const srvOn=()=>!!srvKeep;
-const stSwap=s=>{if(srvKeep){srvKeep={tickets:s.tickets,live:s.live};s.tickets=st.tickets;s.live=st.live}return s};
+const stSwap=s=>{if(srvKeep){SRV_KEYS.forEach(k=>{srvKeep[k]=s[k];s[k]=st[k]})}return s};
+/* the built-in registration entry counts its dates from today: an unedited copy from the server gets today's text, as in loadSt */
+function kbToday(list){const f=seedKb().find(k=>k.id==='reg');
+  list.forEach(e=>{const v=e.vers.find(x=>x.n===e.vn);if(f&&e.id==='reg'&&e.vn===1&&v&&/Spring 2027/.test(v.a.en))v.a=f.vers[0].a});return list}
 const save=()=>{try{localStorage.setItem('hd-state',JSON.stringify(srvKeep?Object.assign({},st,srvKeep):st))}catch(e){}};
 let mode=null, lastLang='en', pendingDesc='';
 

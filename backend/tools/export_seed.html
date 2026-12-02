@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Help Desk · export the demo seed for the server</title>
+<style>body{font:14px/1.4 Consolas,monospace;margin:16px}#log,#q{display:none}pre{white-space:pre-wrap;word-break:break-all}</style>
+</head>
+<body>
+<!-- Exports the demo data the front end seeds (knowledge base, events, conversations) and the campus map ids to JSON for
+     backend/seed_data/. Open it from a web server at the repository root (python -m http.server, then
+     http://localhost:8000/backend/tools/export_seed.html) and save each block to the file named above it, or run
+     the headless export described in the README. Times are stored as offsets in ms from the moment of export
+     ("at" < 0 = in the past); the server adds them to the time of seeding. -->
+<div id="log"></div><input id="q">
+<p id="state">Exporting…</p>
+<script>
+/* fresh demo data only: nothing saved in this browser is read or written */
+(function(){const g=Storage.prototype.getItem,s=Storage.prototype.setItem;
+  Storage.prototype.getItem=function(k){return k==='hd-state'?null:g.call(this,k)};
+  Storage.prototype.setItem=function(k,v){if(k!=='hd-state')s.call(this,k,v)}})();
+</script>
+<script src="../../i18n.js"></script>
+<script src="../../nlu.js"></script>
+<script src="../../app.js"></script>
+<script>
+(function(){
+  const now=Date.now(),off=t=>Math.round(t-now);
+  const kb=seedKb().map(e=>({id:e.id,kind:e.kind,intent:e.intent,status:e.status,vn:e.vn,
+    vers:e.vers.map(v=>Object.assign({n:v.n,act:v.act,by:v.by,at:off(v.at),cat:v.cat,src:v.src,q:v.q,a:v.a},v.x?{x:v.x}:{}))}));
+  const events=seedEvents().map(e=>{const o=Object.assign({},e,{at:off(e.at)});if(o.rev)o.rev=off(o.rev);return o});
+  const convs=Object.entries(seedConvs()).map(([uid,list])=>({uid,convs:list.map(c=>({id:c.id,at:off(c.at),upd:off(c.upd),
+    msgs:c.msgs.map(m=>({c:m.c,h:m.h,t:m.t,at:off(m.at)}))}))}));
+  const map={ids:[...CAMPUS.keys()],offices:[...CAMPUS.values()].filter(r=>r.t==='office').map(r=>r.id),places:PLACES,
+    kinds:['faq','office'].concat(KB_X),cats:KB_CATS,srcs:KB_SRCS};
+  const out={kb,events,convs,map};
+  window.SEED=out;
+  document.getElementById('state').textContent='DONE';
+  Object.entries(out).forEach(([k,v])=>{const h=document.createElement('h3');h.textContent='backend/seed_data/'+k+'.json';
+    const p=document.createElement('pre');p.id='seed-'+k;p.textContent=JSON.stringify(v,null,1);document.body.append(h,p)});
+})();
+</script>
+</body>
+</html>

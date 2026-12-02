@@ -518,6 +518,14 @@ function kbPublish(f){
   const xr=kbX(f,d,e&&e.kind===d.kind?kbData(e):null);
   if(xr.err){er.textContent=tr(xr.err)+(e?' '+tr('kb.keep'):'');er.hidden=false;return}
   const {kind,...data}=d;if(xr.x)data.x=xr.x;
+  /* v2: the server saves the entry and its version (it checks the same rules again); without it, in this browser */
+  if(srvOn()){const body={kind,cat:data.cat,src:data.src,q:data.q,a:data.a,x:data.x||null};
+    (e?HDAPI.kbEdit(e.id,body):HDAPI.kbCreate(body)).then(()=>{kbClose();sync()}).catch(err=>{
+      if(err&&err.net){HDAPI.fail();return kbPublish(f)}
+      if(err&&err.auth)return;
+      const c=err&&err.error||'',m=c==='kb_missing_lang'?tr('kb.err',{l:((err.data||{}).languages||[]).map(x=>x.toUpperCase()).join(', ')}):D['kb.e.'+c.slice(3)]?tr('kb.e.'+c.slice(3)):tr('api.err');
+      er.textContent=m+(e?' '+tr('kb.keep'):'');er.hidden=false});
+    return}
   if(!e)st.kb.push({id:'kb'+at,kind,intent:null,status:'published',vn:1,vers:[{n:1,act:'create',by,at,...data}],log:[]});
   else{const cur=kbData(e),same=JSON.stringify([cur.cat,cur.src,cur.q,cur.a,cur.x||null])===JSON.stringify([data.cat,data.src,data.q,data.a,data.x||null]);
     if(!same||kind!==e.kind){const n=Math.max(...e.vers.map(v=>v.n))+1;e.vers.push({n,act:'edit',by,at,...data});e.vn=n;e.kind=kind}}
@@ -546,10 +554,12 @@ $('kb-list').onclick=ev=>{const b=ev.target.closest('[data-kbe],[data-kbh],[data
   if(b.dataset.kbe)return kbOpen(b.dataset.kbe);
   if(b.dataset.kbh)return kbHistory(b.dataset.kbh);
   const e=st.kb.find(x=>x.id===b.dataset.kba);if(!e)return;
+  if(srvOn())return HDAPI.kbAct(e.id,e.status==='archived'?'restore':'archive').then(()=>sync()).catch(err=>{if(err&&err.net)HDAPI.fail();else if(!(err&&err.auth))HDAPI.notice('api.err')});
   e.status=e.status==='archived'?'published':'archived';kbLog(e,e.status==='archived'?'archive':'restore');save();sync()};
 $('kb-detail').onclick=ev=>{if(ev.target.closest('[data-kbx]'))return kbClose();
   const r=ev.target.closest('[data-kbr]');if(!r)return;
   const e=st.kb.find(x=>x.id===r.dataset.kbr),prev=e&&e.vers.filter(v=>v.n<e.vn).sort((a,b)=>b.n-a.n)[0];if(!prev)return;
+  if(srvOn())return HDAPI.kbAct(e.id,'rollback').then(()=>{sync();kbHistory(e.id)}).catch(err=>{if(err&&err.net)HDAPI.fail();else if(!(err&&err.auth))HDAPI.notice('api.err')});
   kbLog(e,'rollback',{from:e.vn,to:prev.n});e.vn=prev.n;save();sync();kbHistory(e.id)};
 $('kb-detail').onsubmit=ev=>{ev.preventDefault();kbPublish(ev.target)};
 $('kb-detail').oninput=ev=>{const fs=ev.target.closest('.kbl');if(fs&&fs.classList.contains('bad')){const d=kbForm($('kb-form'));fs.classList.toggle('bad',kbMissing(d).includes(fs.dataset.l))}};

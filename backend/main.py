@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import db
-from routers import ai, auth, chat, tickets
+from routers import ai, auth, chat, kb, tickets
 from security import allowed_origins
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -81,7 +81,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins(),
     allow_credentials=False,                  # the token travels in the Authorization header, not in cookies
-    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
     max_age=600,
 )
@@ -134,4 +134,5 @@ def health_db():
 app.include_router(auth.router)
 app.include_router(tickets.router)
 app.include_router(chat.router)
+app.include_router(kb.router)
 app.include_router(ai.router)

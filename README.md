@@ -236,6 +236,25 @@ API (interactive documentation: https://helpdesk-v2-api-7ct2.onrender.com/docs):
 | `GET /api/chat/sessions/{id}/messages` | owner, staff | history |
 | `WS /ws/chat?token=…` | everyone signed in | `message`, `join` (staff), `close`; staff receive every session, others only their own |
 | `POST /api/ask` | everyone with a token | AI answer from the given knowledge base entries |
+| `GET /api/kb` | everyone with a token (visitors too) | published knowledge base entries with their active version; staff: all entries with every version and the log |
+| `POST /api/kb`, `PUT /api/kb/{id}` | staff | create / edit an entry; saved only with EN, KK and RU texts; every create or edit adds a version with author and date |
+| `POST /api/kb/{id}/archive`, `/restore`, `/rollback` | staff | status changes and rollback to the previous version, each logged with author and date |
+
+**Data on the server and in the browser.** While signed in to the server, tickets, live chats and the knowledge base come from the database; the browser keeps its own copy in `localStorage` for the offline mode. Room bookings, appointments, notifications and the other features still live only in `localStorage`.
+
+### Database tables (for the E/R diagram)
+
+| Table | Columns | Relations |
+|---|---|---|
+| `users` | id, login (unique), password_hash (bcrypt), role (student / staff), name | |
+| `tickets` | id (ticket number), student_id, who, office, description, status, priority, steps (JSON), replies (JSON), rating (JSON), created_at, updated_at | student_id = users.login |
+| `chat_sessions` | id, owner, owner_role, who, lang, status, staff_name, hist (JSON), created_at, updated_at | owner = users.login or a visitor token id |
+| `chat_messages` | id, session_id, kind, author, text, created_at | session_id → chat_sessions.id (cascade) |
+| `kb_entries` | id (text, e.g. `reg`), kind (faq / office / event / club / teacher / place), intent, status (published / archived), vn (active version), position, created_at, updated_at | |
+| `kb_versions` | id, entry_id, n, act (create / edit), author, created_at, cat, src, q (JSON: EN/KK/RU titles), a (JSON: EN/KK/RU texts), x (JSON: event / club / teacher fields) | entry_id → kb_entries.id (cascade); unique (entry_id, n) |
+| `kb_log` | id, entry_id, act (archive / restore / rollback), author, from_n, to_n, created_at | entry_id → kb_entries.id (cascade) |
+
+Tables are created at start-up if they do not exist (`create_all`, no migrations; existing tables are never changed). **Each table is seeded on its own, only while it is empty**, so new tables get their demo data on a database that already has users and tickets; running the server again adds nothing. The knowledge base seed comes from `backend/seed_data/kb.json`, exported from the front end's own demo data by `backend/tools/export_seed.html` (open it from a web server at the repository root and save each block to the file named above it). Re-export it when the front end's demo knowledge base changes.
 
 **Server asleep.** A free Render service sleeps after about 15 minutes without requests and needs up to a minute to wake up. The page shows "Server is waking up…" for up to 60 s; if the server still does not answer, the site works in this browser (localStorage, `nlu.js`). A Neon database also wakes up in 1–2 s after idling: the server uses `pool_pre_ping`, `pool_recycle=300`, a 15 s connect timeout and retries at start-up.
 

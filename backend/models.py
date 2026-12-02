@@ -4,7 +4,7 @@ Works with PostgreSQL and SQLite: JSON columns use the generic JSON type, times 
 """
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db import Base
@@ -73,3 +73,58 @@ class ChatMessage(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     session: Mapped[ChatSession] = relationship(back_populates="messages")
+
+
+# ---------- knowledge base (US16): entries with versions and a log of status changes ----------
+class KbEntry(Base):
+    """A knowledge base entry: FAQ, office, event, club, teacher or campus place. The active content is version vn."""
+    __tablename__ = "kb_entries"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)            # "reg", "t-kairatova", "kb1796…"
+    kind: Mapped[str] = mapped_column(String(16))                            # faq | office | event | club | teacher | place
+    intent: Mapped[str | None] = mapped_column(String(32), nullable=True)    # built-in chat intent linked to the entry
+    status: Mapped[str] = mapped_column(String(16), default="published")     # published | archived
+    vn: Mapped[int] = mapped_column(Integer, default=1)                      # number of the active version
+    position: Mapped[int] = mapped_column(Integer, default=0)                # order of the entries (seed order, then new ones)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    versions: Mapped[list["KbVersion"]] = relationship(
+        back_populates="entry", order_by="KbVersion.n", cascade="all, delete-orphan")
+    log: Mapped[list["KbLog"]] = relationship(
+        back_populates="entry", order_by="KbLog.id", cascade="all, delete-orphan")
+
+
+class KbVersion(Base):
+    """One saved content of an entry. Every create or edit adds a version with its author and date."""
+    __tablename__ = "kb_versions"
+    __table_args__ = (UniqueConstraint("entry_id", "n"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    entry_id: Mapped[str] = mapped_column(ForeignKey("kb_entries.id", ondelete="CASCADE"), index=True)
+    n: Mapped[int] = mapped_column(Integer)
+    act: Mapped[str] = mapped_column(String(16))                             # create | edit
+    author: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    cat: Mapped[str] = mapped_column(String(16))
+    src: Mapped[str] = mapped_column(String(16))
+    q: Mapped[dict] = mapped_column(JSON)                                    # {"en": [title, other wordings…], "kk": […], "ru": […]}
+    a: Mapped[dict] = mapped_column(JSON)                                    # {"en": answer, "kk": …, "ru": …}
+    x: Mapped[dict | None] = mapped_column(JSON, nullable=True)              # event / club / teacher fields
+
+    entry: Mapped[KbEntry] = relationship(back_populates="versions")
+
+
+class KbLog(Base):
+    """A status change of an entry: archive, restore or rollback (from version -> to version), with author and date."""
+    __tablename__ = "kb_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    entry_id: Mapped[str] = mapped_column(ForeignKey("kb_entries.id", ondelete="CASCADE"), index=True)
+    act: Mapped[str] = mapped_column(String(16))                             # archive | restore | rollback
+    author: Mapped[str] = mapped_column(String(100))
+    from_n: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    to_n: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    entry: Mapped[KbEntry] = relationship(back_populates="log")
