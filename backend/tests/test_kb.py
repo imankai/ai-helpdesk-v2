@@ -126,3 +126,18 @@ def test_cors_preflight_allows_put_for_the_site(client):
     r = client.options("/api/kb/reg", headers={"Origin": "https://ai-helpdesk-v2.netlify.app", "Access-Control-Request-Method": "PUT",
                                                "Access-Control-Request-Headers": "authorization,content-type"})
     assert r.status_code == 200 and "PUT" in r.headers["access-control-allow-methods"]
+
+
+def test_a_version_number_taken_by_a_parallel_save_is_retried(client, monkeypatch):
+    """Two staff members saving the same entry at once: the second save must not fail with a server error."""
+    from routers import kb as kb_router
+    s = auth(token(client, "staff"))
+    real, calls = kb_router.next_version, []
+
+    def stale(e):                                   # the first attempt picks a number that already exists, as a racing save would
+        calls.append(1)
+        return 1 if len(calls) == 1 else real(e)
+    monkeypatch.setattr(kb_router, "next_version", stale)
+    changed = {**FAQ, "kind": "faq", "cat": "reg", "src": "reg", "a": {**FAQ["a"], "en": "Changed text."}}
+    r = client.put("/api/kb/reg", headers=s, json=changed)
+    assert r.status_code == 200 and r.json()["vn"] == 2 and [v["n"] for v in r.json()["vers"]] == [1, 2] and len(calls) == 2

@@ -19,6 +19,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from db import get_db
@@ -161,8 +162,13 @@ def entry_out(e: KbEntry, full: bool) -> dict:
             "vers": [version_out(v) for v in vers], "log": [log_out(g) for g in e.log] if full else []}
 
 
-def _load(db: Session, kid: str) -> KbEntry:
-    e = db.scalar(select(KbEntry).where(KbEntry.id == kid).options(selectinload(KbEntry.versions), selectinload(KbEntry.log)))
+def _load(db: Session, kid: str, lock: bool = False) -> KbEntry:
+    """lock: the entry row is locked until commit (SELECT … FOR UPDATE on PostgreSQL; SQLite ignores it and writes one at a time),
+    so two staff members saving the same entry at once get versions n and n+1 instead of a clash."""
+    q = select(KbEntry).where(KbEntry.id == kid).options(selectinload(KbEntry.versions), selectinload(KbEntry.log))
+    if lock:
+        q = q.with_for_update(of=KbEntry)
+    e = db.scalar(q)
     if e is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
     return e
@@ -203,22 +209,37 @@ def create_kb(body: KbIn, db: Session = Depends(get_db), user: CurrentUser = Dep
 @router.put("/{kid}", summary="Edit an entry (staff): a new version when something changed",
             responses={422: {"description": "as for POST /api/kb"}})
 def edit_kb(kid: str, body: KbIn, db: Session = Depends(get_db), user: CurrentUser = Depends(require_roles("staff"))):
-    e = _load(db, kid)
+    _load(db, kid)                                  # 404 before the rules are checked
     try:
         d = check_entry(body)
     except KbRuleError as err:
         return rule_error(err)
-    cur = _active(e)
-    if [cur.cat, cur.src, cur.q, cur.a, cur.x or None] != [d["cat"], d["src"], d["q"], d["a"], d["x"]] or d["kind"] != e.kind:
-        n = max(v.n for v in e.versions) + 1
+    for _ in range(3):                              # a version number taken by a parallel save: read again and retry
+        db.rollback()
+        e = _load(db, kid, lock=True)
+        cur = _active(e)
+        if [cur.cat, cur.src, cur.q, cur.a, cur.x or None] == [d["cat"], d["src"], d["q"], d["a"], d["x"]] and d["kind"] == e.kind:
+            break
+        n = next_version(e)
         e.versions.append(KbVersion(n=n, act="edit", author=user.name, cat=d["cat"], src=d["src"], q=d["q"], a=d["a"], x=d["x"]))
         e.vn, e.kind, e.updated_at = n, d["kind"], utcnow()
-        db.commit()
+        try:
+            db.commit()
+            break
+        except IntegrityError:
+            continue
+    else:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "edit_conflict")
     return entry_out(_load(db, kid), True)
 
 
+def next_version(e: KbEntry) -> int:
+    return max(v.n for v in e.versions) + 1
+
+
 def _status(db: Session, kid: str, user: CurrentUser, want: str, act: str) -> dict:
-    e = _load(db, kid)
+    e = _load(db, kid, lock=True)
     if e.status == want:
         raise HTTPException(status.HTTP_409_CONFLICT, "no_change")
     e.status, e.updated_at = want, utcnow()
@@ -239,7 +260,7 @@ def restore_kb(kid: str, db: Session = Depends(get_db), user: CurrentUser = Depe
 
 @router.post("/{kid}/rollback", summary="Make the previous version active (staff)")
 def rollback_kb(kid: str, db: Session = Depends(get_db), user: CurrentUser = Depends(require_roles("staff"))) -> dict:
-    e = _load(db, kid)
+    e = _load(db, kid, lock=True)
     prev = max((v.n for v in e.versions if v.n < e.vn), default=None)
     if prev is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "no_previous_version")

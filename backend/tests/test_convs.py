@@ -99,3 +99,19 @@ def test_conversations_seeded_on_their_own(client):
         db.commit()
     assert seed.seed_all() == {"conversations": 10}
     assert seed.seed_all() == {}
+
+
+def test_a_conversation_created_by_a_parallel_request_gets_the_rows(client, monkeypatch):
+    """Two requests starting the same conversation at once: the second adds its rows instead of failing (unique owner + cid)."""
+    from routers import convs as convs_router
+    a = auth(token(client, "24010302"))
+    assert client.post("/api/convs", headers=a, json={"cid": "race", "msgs": [ME]}).status_code == 201
+    real, calls = convs_router.find_own, []
+
+    def not_yet(db, user, cid):                     # the first look misses the row, as it would while the other request commits
+        calls.append(1)
+        return None if len(calls) == 1 else real(db, user, cid)
+    monkeypatch.setattr(convs_router, "find_own", not_yet)
+    r = client.post("/api/convs", headers=a, json={"cid": "race", "msgs": [BOT]})
+    assert r.status_code == 201 and [m["c"] for m in r.json()["msgs"]] == ["row me", "row"]
+    assert [c["id"] for c in client.get("/api/convs", headers=a).json()].count("race") == 1

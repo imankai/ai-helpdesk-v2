@@ -16,6 +16,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from db import get_db
@@ -85,18 +86,28 @@ def list_convs(q: str = Query("", max_length=200), db: Session = Depends(get_db)
 def start_conv(body: ConvIn, db: Session = Depends(get_db), user: CurrentUser = Depends(signed_in)) -> dict:
     if not CID_RE.match(body.cid):
         raise HTTPException(422, "bad_id")
-    c = _own(db, user, body.cid)
-    if c is None:
-        count = db.scalar(select(func.count()).select_from(Conversation).where(Conversation.owner == user.sub))
-        if count >= CONV_MAX:                       # the oldest conversation makes room, as in the front end
-            oldest = db.scalar(select(Conversation).where(Conversation.owner == user.sub).order_by(Conversation.updated_at).limit(1))
-            db.delete(oldest)
-            db.flush()
-        c = Conversation(cid=body.cid, owner=user.sub)
-        db.add(c)
-    _append(db, c, body.msgs)
-    db.commit()
-    return conv_out(_own(db, user, body.cid))
+    for _ in range(3):
+        c = find_own(db, user, body.cid)
+        if c is None:
+            count = db.scalar(select(func.count()).select_from(Conversation).where(Conversation.owner == user.sub))
+            if count >= CONV_MAX:                   # the oldest conversation makes room, as in the front end
+                oldest = db.scalar(select(Conversation).where(Conversation.owner == user.sub).order_by(Conversation.updated_at).limit(1))
+                db.delete(oldest)
+                db.flush()
+            c = Conversation(cid=body.cid, owner=user.sub)
+            db.add(c)
+        _append(db, c, body.msgs)
+        try:
+            db.commit()
+            return conv_out(_own(db, user, body.cid))
+        except IntegrityError:
+            # a parallel request created this conversation a moment earlier (unique owner + cid): add the rows to it instead
+            db.rollback()
+    raise HTTPException(status.HTTP_409_CONFLICT, "conflict")
+
+
+def find_own(db: Session, user: CurrentUser, cid: str) -> Conversation | None:
+    return _own(db, user, cid)
 
 
 @router.post("/api/convs/{cid}/messages", summary="Continue an own conversation")
