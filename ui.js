@@ -1203,7 +1203,28 @@ $('brand-chat').onclick=e=>{e.preventDefault();if(U)show('chat')};
 /* the microphone in "Ask Help Desk" opens the chat and starts voice input there */
 $('ask-mic').onclick=()=>{show('chat');micStart()};
 $('ask-form').onsubmit=e=>{e.preventDefault();const t=$('ask-q').value.trim();if(!t)return;$('ask-q').value='';ask(t)};
-$('nav-reset').onclick=()=>{closeUserMenu();st=stSwap(fresh());sel=null;hiSel=null;save();curConv=null;try{sessionStorage.removeItem('hd-conv')}catch(_){}chatEpoch++;mode=null;$('log').innerHTML='';boot();sync()};
+/* Reset demo (staff): a confirmation dialog first. With the server it resets the server's data (POST /api/admin/reset-demo:
+   tickets and chats created by hand are deleted, the demo records come back) and then this browser's own data; without the
+   server only this browser's data, as in v1. */
+function localReset(){st=stSwap(fresh());sel=null;hiSel=null;save();curConv=null;try{sessionStorage.removeItem('hd-conv')}catch(_){}chatEpoch++;mode=null;$('log').innerHTML='';boot();sync()}
+let rsBusy=false;
+const rsText=(id,k)=>{$(id).dataset.i18n=k;$(id).textContent=tr(k)};
+function rsOpen(){closeUserMenu();if(rsBusy)return;
+  rsText('rs-sub',srvOn()?'rs.sub.srv':'rs.sub.local');rsText('rs-no','rs.no');
+  $('rs-msg').textContent='';$('rs-msg').classList.remove('bad');$('rs-yes').hidden=false;$('rs-yes').disabled=false;
+  $('rs-dlg').showModal();$('rs-no').focus()}          /* Cancel has the focus: Enter does not reset by accident */
+function rsDone(t){$('rs-msg').textContent=t;$('rs-yes').hidden=true;rsText('rs-no','rs.close');$('rs-no').focus()}
+$('nav-reset').onclick=rsOpen;
+$('rs-no').onclick=()=>{if(!rsBusy)$('rs-dlg').close()};
+$('rs-dlg').addEventListener('cancel',e=>{if(rsBusy)e.preventDefault()});
+$('rs-dlg').addEventListener('close',()=>{if(U)$('user-btn').focus()});
+$('rs-yes').onclick=async()=>{if(rsBusy)return;
+  if(!srvOn()){localReset();return rsDone(tr('rs.done.local'))}
+  rsBusy=true;$('rs-yes').disabled=true;$('rs-msg').classList.remove('bad');$('rs-msg').textContent=tr('rs.busy');
+  try{const r=await HDAPI.resetDemo();localReset();
+    rsDone(tr('rs.done',{t:r.deleted.tickets,c:r.deleted.chats,r:r.restored.tickets,k:r.restored.chats}))}
+  catch(e){$('rs-yes').disabled=false;$('rs-msg').classList.add('bad');$('rs-msg').textContent=tr('api.err');if(e&&e.net)HDAPI.fail()}
+  finally{rsBusy=false}};
 function boot(){botNow({text:U&&U.role==='guest'?tr('g.greet'):U&&U.role==='staff'?tr('test.greet'):T[ui].greet},ui)}
 /* another browser tab changed the data */
 window.addEventListener('storage',e=>{if(e.key!=='hd-state')return;

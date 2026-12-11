@@ -525,6 +525,13 @@
   </div>
 </div>
 
+<!-- staff: Reset demo asks first (server: POST /api/admin/reset-demo; without the server: this browser's data) -->
+<dialog class="rsdlg" id="rs-dlg" aria-labelledby="rs-q" aria-describedby="rs-sub">
+  <h2 id="rs-q" data-i18n="rs.q">Delete all tickets and chats created by hand and restore the demo data?</h2>
+  <p class="hint" id="rs-sub" data-i18n="rs.sub.local">The demo data saved in this browser goes back to the start.</p>
+  <p class="rsmsg" id="rs-msg" role="status"></p>
+  <div class="btns"><button type="button" class="primary danger" id="rs-yes" data-i18n="rs.yes">Reset demo</button><button type="button" class="ghost2" id="rs-no" data-i18n="rs.no">Cancel</button></div>
+</dialog>
 <div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tour-t">
   <div class="tour-hl" id="tour-hl"></div>
   <div class="tour-card" id="tour-card">

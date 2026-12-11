@@ -158,6 +158,8 @@ const HDAPI=(()=>{
     convDel:cid=>{convQ=convQ.then(()=>req('DELETE','/api/convs/'+encodeURIComponent(cid))).catch(e=>{if(e&&e.net)fail()});return convQ},
     deleteHistory:()=>{convQ=convQ.then(()=>req('DELETE','/api/me/history')).then(()=>{summ=Object.assign({},summ,{ratings:0,questions:0,convs:0,msgs:0});sync()}).catch(e=>{if(e&&e.net)fail();else HDAPI.notice('api.err')});return convQ},
     kbCreate:d=>req('POST','/api/kb',d).then(kbPut),
+    /* staff: reset the server's demo data, then read everything again */
+    resetDemo:()=>req('POST','/api/admin/reset-demo',{confirm:'RESET'}).then(r=>{if(attached)refresh();return r}),
     kbEdit:(id,d)=>req('PUT','/api/kb/'+encodeURIComponent(id),d).then(kbPut),
     kbAct:(id,act)=>req('POST','/api/kb/'+encodeURIComponent(id)+'/'+act).then(kbPut),
     liveStart:(lang,hist)=>req('POST','/api/chat/sessions',{lang,hist:hist.slice(-16).map(h=>({me:!!h.me,t:String(h.t).slice(0,400)}))}).then(c=>{const x=livePut(c);save();return x}),

@@ -52,7 +52,8 @@ USERS = [
 ]
 
 
-def _tickets(now: datetime) -> list[Ticket]:
+def first_tickets(now: datetime) -> list[Ticket]:
+    """The eight tickets of the first demo (the team, Dana and Timur) with their fixed numbers 10224-10231."""
     h = lambda n: now - timedelta(hours=n)                              # noqa: E731
     at = lambda n: int(h(n).timestamp() * 1000)                         # noqa: E731
     rows = [
@@ -105,7 +106,7 @@ def seed_users(db: Session) -> int:
 def seed_tickets(db: Session) -> int:
     if not _empty(db, Ticket):
         return 0
-    rows = _tickets(datetime.now(timezone.utc))
+    rows = first_tickets(datetime.now(timezone.utc))
     db.add_all(rows)
     db.flush()
     if db.get_bind().dialect.name == "postgresql":
@@ -162,45 +163,55 @@ def _keys(db: Session, model) -> set[str]:
     return set(db.scalars(select(model.seed_key).where(model.seed_key.is_not(None))))
 
 
-def seed_demo_tickets(db: Session) -> int:
-    """More demo tickets of the fictional students of all programmes (seed_data/demo.json), the last ~14 days. Each has a
-    seed_key: only the ones not in the database yet are added, so this also runs on a database that already has tickets."""
-    now, have = datetime.now(timezone.utc), _keys(db, Ticket)
+def demo_tickets(now: datetime) -> list[Ticket]:
+    """The demo tickets of seed_data/demo.json as new (unsaved) rows, times counted back from now. Used by the seed and by
+    the demo reset (demo_reset.py)."""
     names = {u[0]: u[2] for u in USERS}
     at = lambda h: now - timedelta(hours=h)                                       # noqa: E731
     ms_ = lambda h: int(at(h).timestamp() * 1000)                                 # noqa: E731
-    n = 0
+    rows = []
     for t in load_seed("demo")["tickets"]:
-        if t["key"] in have:
-            continue
-        r = t.get("rating")
-        db.add(Ticket(student_id=t["uid"], who=names[t["uid"]], office=t["office"], description=t["desc"], status=t["status"],
-                      priority=t["prio"], replies=[{"text": x["text"], "at": ms_(x["ago"])} for x in t.get("replies", [])],
-                      rating={"stars": r["stars"], "comment": r["comment"], "at": ms_(r["ago"])} if r else None,
-                      created_at=at(t["ago"]), updated_at=at(min([t["ago"]] + [x["ago"] for x in t.get("replies", [])])), is_seed=True, seed_key=t["key"]))
-        n += 1
-    return n
+        r, rep = t.get("rating"), t.get("replies", [])
+        rows.append(Ticket(student_id=t["uid"], who=names[t["uid"]], office=t["office"], description=t["desc"], status=t["status"],
+                           priority=t["prio"], replies=[{"text": x["text"], "at": ms_(x["ago"])} for x in rep],
+                           rating={"stars": r["stars"], "comment": r["comment"], "at": ms_(r["ago"])} if r else None,
+                           created_at=at(t["ago"]), updated_at=at(min([t["ago"]] + [x["ago"] for x in rep])),
+                           is_seed=True, seed_key=t["key"]))
+    return rows
 
 
-def seed_demo_chats(db: Session) -> int:
-    """Demo live chats (seed_data/demo.json): students waiting for staff and closed chats with a few messages.
-    Added by seed_key, like the demo tickets."""
-    now, have = datetime.now(timezone.utc), _keys(db, ChatSession)
+def demo_chats(now: datetime) -> list[ChatSession]:
+    """The demo live chats of seed_data/demo.json (with their messages) as new rows, times counted back from now."""
     names = {u[0]: u[2] for u in USERS}
     at = lambda m: now - timedelta(minutes=m)                                     # noqa: E731
-    n = 0
+    rows = []
     for c in load_seed("demo")["chats"]:
-        if c["key"] in have:
-            continue
         msgs = c.get("msgs", [])
         s = ChatSession(owner=c["uid"], owner_role="student", who=names[c["uid"]], lang=c["lang"], status=c["status"],
                         staff_name=c.get("staff"), hist=c["hist"], created_at=at(c["ago"]),
                         updated_at=at(msgs[-1]["ago"] if msgs else c["ago"]), is_seed=True, seed_key=c["key"])
         s.messages = [ChatMessage(kind=m["by"], author=c["uid"] if m["by"] in ("s", "xs") else "staff", text=m.get("t"),
                                   created_at=at(m["ago"])) for m in msgs]
-        db.add(s)
-        n += 1
-    return n
+        rows.append(s)
+    return rows
+
+
+def seed_demo_tickets(db: Session) -> int:
+    """More demo tickets of the fictional students of all programmes (seed_data/demo.json), the last ~14 days. Each has a
+    seed_key: only the ones not in the database yet are added, so this also runs on a database that already has tickets."""
+    have = _keys(db, Ticket)
+    rows = [t for t in demo_tickets(datetime.now(timezone.utc)) if t.seed_key not in have]
+    db.add_all(rows)
+    return len(rows)
+
+
+def seed_demo_chats(db: Session) -> int:
+    """Demo live chats (seed_data/demo.json): students waiting for staff and closed chats with a few messages.
+    Added by seed_key, like the demo tickets."""
+    have = _keys(db, ChatSession)
+    rows = [c for c in demo_chats(datetime.now(timezone.utc)) if c.seed_key not in have]
+    db.add_all(rows)
+    return len(rows)
 
 
 # one seeder per table: each runs only while its own table is empty (the production database already has users and tickets);

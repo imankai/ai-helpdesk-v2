@@ -858,3 +858,11 @@ html.a11y-contrast .mdpol,html.a11y-contrast .mddel{border:1px solid var(--ink)}
 .api-banner[data-kind="offline"]{background:var(--warn-soft);color:var(--warn-ink)}
 .api-banner[data-kind="err"],.api-banner[data-kind="limited"],.api-banner[data-kind="expired"]{background:var(--alert-soft);color:var(--alert)}
 .api-banner[hidden]{display:none}
+
+/* Reset demo: confirmation dialog */
+.rsdlg{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink);padding:22px 24px;width:min(480px,calc(100vw - 32px));box-shadow:0 12px 40px rgba(0,0,0,.28)}
+.rsdlg::backdrop{background:rgba(10,20,40,.5)}
+.rsdlg h2{font-size:18px;line-height:1.35;margin:0 0 8px}
+.rsdlg .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.rsmsg{margin:12px 0 0;font-weight:600}.rsmsg:empty{display:none}.rsmsg.bad{color:var(--alert)}
+html.a11y-contrast .rsdlg{border:2px solid var(--ink)}

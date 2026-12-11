@@ -2,7 +2,7 @@
 
 REST
   POST /api/chat/sessions                 student / visitor: join the staff queue (or continue the open session)
-  GET  /api/chat/sessions                 staff: open sessions and the last closed ones; student / visitor: own sessions
+  GET  /api/chat/sessions                 staff: open sessions and the last 30 closed ones; student / visitor: own sessions
   GET  /api/chat/sessions/{id}/messages   history of one session (its owner or staff)
 
 WebSocket  /ws/chat?token=<JWT>
@@ -37,6 +37,7 @@ router = APIRouter(tags=["chat"])
 
 MAX_TEXT = {"s": 1000, "t": 2000}
 MAX_MSGS = 300          # messages returned per session
+CLOSED_SHOWN = 30       # closed sessions in the staff list (the most recent ones)
 
 
 # ---------- serialisation ----------
@@ -170,7 +171,7 @@ def list_sessions(db: Session = Depends(get_db), user: CurrentUser = Depends(cur
     q = select(ChatSession).options(selectinload(ChatSession.messages))
     if user.role == "staff":
         open_ = db.scalars(q.where(ChatSession.status != "closed").order_by(ChatSession.created_at)).all()
-        closed = db.scalars(q.where(ChatSession.status == "closed").order_by(ChatSession.updated_at.desc()).limit(10)).all()
+        closed = db.scalars(q.where(ChatSession.status == "closed").order_by(ChatSession.updated_at.desc()).limit(CLOSED_SHOWN)).all()
         rows = list(open_) + list(closed)
     else:
         rows = db.scalars(q.where(ChatSession.owner == user.sub).order_by(ChatSession.id.desc()).limit(5)).all()

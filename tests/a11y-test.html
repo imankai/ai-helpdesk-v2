@@ -243,6 +243,29 @@ async function run(){
    add('Phone width (390 px): filters, one board column and the Analytics breakdown fit the screen',over.length===0&&colW>fw*0.7&&anOver===0,'over '+over.length+' col '+Math.round(colW)+' an '+anOver);
    F.width=1200;await sleep(250);
    w.eval("st.live=st.live.filter(c=>c.id!=='t-zar');save();sync()");}
+  /* Reset demo: a confirmation dialog on the site (not alert); Cancel changes nothing; without the server it resets this browser */
+  {const tmp="st.tickets.some(t=>t.n===99999)";
+   w.eval("st.tickets.push({n:99999,uid:'240103028',who:'Imangali',office:'IT Support',desc:'made by hand',status:'Open',at:Date.now(),priority:'medium',replies:[]});save();sync()");
+   const openRs=async()=>{$('user-btn').click();await sleep(30);$('nav-reset').click();await sleep(40)};
+   await openRs();const dl=$('rs-dlg');
+   const first=dl.open&&d.activeElement.id==='rs-no'&&$('rs-q').textContent==='Delete all tickets and chats created by hand and restore the demo data?'&&/this browser/.test($('rs-sub').textContent)&&!$('rs-yes').hidden;
+   audit('Reset demo dialog');
+   $('rs-no').click();await sleep(40);
+   add('Reset demo · opens a confirmation dialog (focus on Cancel); Cancel closes it and keeps the data',first&&!dl.open&&w.eval(tmp),'open '+first+' kept '+w.eval(tmp));
+   await openRs();$('rs-yes').click();await sleep(80);
+   const msg=$('rs-msg').textContent,closeT=$('rs-no').textContent,foc=d.activeElement.id;
+   add('Reset demo · confirm: the data is reset, the dialog says so and offers Close',dl.open&&!w.eval(tmp)&&msg==='Done: the demo data of this browser is back to the start.'&&$('rs-yes').hidden&&closeT==='Close'&&foc==='rs-no',msg+' | '+closeT+' | '+foc);
+   $('rs-no').click();await sleep(40);
+   add('Reset demo · after closing, the focus returns to the user menu button',!dl.open&&d.activeElement.id==='user-btn',d.activeElement.id);
+   w.setUI('ru');await openRs();const ru=$('rs-q').textContent,ruNo=$('rs-no').textContent;$('rs-no').click();w.setUI('kk');await openRs();const kk=$('rs-q').textContent;$('rs-no').click();w.setUI('en');await sleep(30);
+   add('Reset demo · the dialog in Russian and Kazakh',ru==='Удалить все тикеты и чаты, созданные вручную, и вернуть демо-данные?'&&ruNo==='Отмена'&&/демо деректерді қалпына келтіру/.test(kk),ru+' | '+kk);
+   for(const th of ['light','dark']){d.documentElement.dataset.theme=th;await openRs();
+     const els=[$('rs-q'),$('rs-sub'),$('rs-no')],low=els.map(e=>ratio(w.getComputedStyle(e).color,bgOf(e))).filter(r=>r<4.5);
+     const yes=ratio(w.getComputedStyle($('rs-yes')).color,w.getComputedStyle($('rs-yes')).backgroundColor);$('rs-no').click();await sleep(30);
+     add('Theme '+th+': the Reset demo dialog has contrast of at least 4.5:1',low.length===0&&yes>=4.5,low.map(r=>r.toFixed(1)).join(', ')+' yes '+yes.toFixed(1))}
+   d.documentElement.dataset.theme='light';F.width=390;await sleep(250);await openRs();
+   const r=dl.getBoundingClientRect(),fw=d.documentElement.clientWidth;$('rs-no').click();F.width=1200;await sleep(250);
+   add('Phone width (390 px): the Reset demo dialog fits the screen',r.left>=0&&r.right<=fw,Math.round(r.left)+'..'+Math.round(r.right)+' of '+fw);}
   /* ---------- visitor ---------- */
   await logout();await login('guest');
   w.show('history');await sleep(60);

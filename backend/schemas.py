@@ -138,3 +138,23 @@ class SessionOut(BaseModel):
     upd: int
     hist: list[HistLine]
     msgs: list[MessageOut]
+
+
+# ---------- staff tools ----------
+class ResetIn(BaseModel):
+    """Protection against an accidental click: the reset runs only with {"confirm": "RESET"}."""
+    model_config = ConfigDict(extra="ignore")
+    confirm: str | None = Field(default=None, max_length=20, examples=["RESET"])
+
+
+class ResetCounts(BaseModel):
+    tickets: int
+    chats: int
+    conversations: int
+    events: int
+
+
+class ResetOut(BaseModel):
+    deleted: ResetCounts        # created by hand (and, for conversations and events, every row: they are seeded again)
+    restored: ResetCounts       # demo records back in their seed state
+    marked: int                 # tickets of the first demo that got the demo marker instead of being deleted
