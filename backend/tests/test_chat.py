@@ -14,10 +14,10 @@ def recv_session(ws):
 
 
 def test_two_clients_get_each_others_messages(client):
-    student, staff = token(client, "24010303"), token(client, "staff")
+    student, staff = token(client, "240103004"), token(client, "staff")
     s = client.post("/api/chat/sessions", headers=auth(student),
                     json={"lang": "ru", "hist": [{"me": True, "t": "Не могу войти в портал"}]}).json()
-    assert s["status"] == "wait" and s["uid"] == "24010303" and s["who"] == "Kenan"
+    assert s["status"] == "wait" and s["uid"] == "240103004" and s["who"] == "Kenan"
     with client.websocket_connect(f"/ws/chat?token={student}") as ws_s, client.websocket_connect(f"/ws/chat?token={staff}") as ws_t:
         ws_s.send_json({"type": "ping"})
         assert ws_s.receive_json() == {"type": "pong"}
@@ -47,7 +47,7 @@ def test_guest_can_chat_and_others_cannot_see_it(client):
     guest = client.post("/api/auth/guest").json()["access_token"]
     s = client.post("/api/chat/sessions", headers=auth(guest), json={"lang": "en"}).json()
     assert s["role"] == "guest"
-    other = token(client, "24010301")
+    other = token(client, "250103176")
     assert client.get(f"/api/chat/sessions/{s['id']}/messages", headers=auth(other)).status_code == 404
     with client.websocket_connect(f"/ws/chat?token={other}") as ws:
         ws.send_json({"type": "message", "session_id": s["id"], "text": "hi"})
@@ -60,7 +60,7 @@ def test_guest_can_chat_and_others_cannot_see_it(client):
 
 
 def test_student_cannot_join(client):
-    student = token(client, "24010302")
+    student = token(client, "240103028")
     s = client.post("/api/chat/sessions", headers=auth(student), json={"lang": "en"}).json()
     with client.websocket_connect(f"/ws/chat?token={student}") as ws:
         ws.send_json({"type": "join", "session_id": s["id"]})
@@ -81,7 +81,7 @@ def test_ws_rejects_bad_token_and_foreign_origin(client):
 
 
 def test_ticket_events_reach_staff_in_real_time(client):
-    staff, student = token(client, "staff"), token(client, "24010302")
+    staff, student = token(client, "staff"), token(client, "240103028")
     with client.websocket_connect(f"/ws/chat?token={staff}") as ws:
         r = client.post("/api/tickets", headers=auth(student), json={"office": "Finance", "desc": "Receipt"})
         m = ws.receive_json()

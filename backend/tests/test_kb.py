@@ -29,7 +29,7 @@ def test_everyone_with_a_token_reads_published_entries(client):
 
 
 def test_only_staff_can_change_the_kb(client):
-    for h in (guest(client), auth(token(client, "24010302"))):
+    for h in (guest(client), auth(token(client, "240103028"))):
         assert client.post("/api/kb", headers=h, json=FAQ).status_code == 403
         assert client.put("/api/kb/reg", headers=h, json=FAQ).status_code == 403
         for act in ("archive", "restore", "rollback"):
@@ -52,7 +52,7 @@ def test_create_edit_versions_rollback(client):
     assert e["vn"] == 1 and e["log"][-1]["act"] == "rollback" and e["log"][-1]["from"] == 2 and e["log"][-1]["to"] == 1
     assert client.post(f"/api/kb/{kid}/rollback", headers=s).status_code == 409          # no older version
     # students see the active version only
-    mine = next(x for x in client.get("/api/kb", headers=auth(token(client, "24010302"))).json() if x["id"] == kid)
+    mine = next(x for x in client.get("/api/kb", headers=auth(token(client, "240103028"))).json() if x["id"] == kid)
     assert mine["vers"][0]["a"]["en"] == "Use the printers on the 1st floor." and len(mine["vers"]) == 1
 
 
@@ -118,7 +118,7 @@ def test_new_tables_are_seeded_on_a_non_empty_database_and_seeding_twice_adds_no
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(KbEntry)) == 55
         assert db.scalar(select(func.count()).select_from(KbVersion)) == 55
-        assert db.scalar(select(func.count()).select_from(User)) == 7
+        assert db.scalar(select(func.count()).select_from(User)) == len(seed.USERS)
         assert db.scalar(select(func.count()).select_from(Ticket)) == 8
 
 

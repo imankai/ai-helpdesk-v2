@@ -1,6 +1,7 @@
 """Passwords (bcrypt), JWT (HS256) and the login rate limit."""
 import logging
 import os
+import re
 import secrets
 import threading
 import time
@@ -15,6 +16,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 log = logging.getLogger("helpdesk.security")
 
 JWT_ALG = "HS256"
+STUDENT_SUB_RE = re.compile(r"[0-9]{9}")
 TOKEN_TTL = 12 * 3600               # seconds
 GUEST_TTL = 12 * 3600
 
@@ -61,7 +63,7 @@ def verify_password(password: str, password_hash: str) -> bool:
 # ---------- tokens ----------
 @dataclass(frozen=True)
 class CurrentUser:
-    sub: str       # student ID, "staff" or guest-xxxxxxxx
+    sub: str       # student ID (9 digits), "staff" or guest-xxxxxxxx
     role: str      # student | staff | guest
     name: str
 
@@ -78,6 +80,9 @@ def decode_token(token: str) -> CurrentUser:
     except jwt.PyJWTError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid_token", headers={"WWW-Authenticate": "Bearer"})
     if p.get("role") not in ("student", "staff", "guest") or not isinstance(p.get("sub"), str):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid_token", headers={"WWW-Authenticate": "Bearer"})
+    # a student token must name a 9-digit student ID: tokens issued for the old 8-digit demo IDs stop working after the migration
+    if p["role"] == "student" and not STUDENT_SUB_RE.fullmatch(p["sub"]):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid_token", headers={"WWW-Authenticate": "Bearer"})
     return CurrentUser(sub=p["sub"], role=p["role"], name=str(p.get("name") or ""))
 

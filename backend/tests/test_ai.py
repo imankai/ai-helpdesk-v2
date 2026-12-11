@@ -8,7 +8,7 @@ from routers import ai
 from tests.conftest import auth
 
 KEY = "test-key-123-SECRET"
-GOOD = {"question": "Can I study abroad? Mail me at me@example.com, ID 24010302", "lang": "en",
+GOOD = {"question": "Can I study abroad? Mail me at me@example.com, ID 240103028", "lang": "en",
         "records": [{"id": "grant", "title": "Grant", "text": "Keep GPA 2.33", "source": "Billing", "extra": "drop me"},
                     {"id": "deans", "title": "Dean's Office", "text": "Room H205", "source": "SSC"}],
         "name": "Student Name"}
@@ -61,7 +61,7 @@ def test_answer_and_what_is_sent(client, gem, guest):
     sent = json.loads(json.loads(req.content)["contents"][0]["parts"][0]["text"])
     assert sent["records"][0] == {"id": "grant", "title": "Grant", "text": "Keep GPA 2.33", "source": "Billing"}
     raw = req.content.decode()
-    assert "Student Name" not in raw and "me@example.com" not in raw and "24010302" not in raw   # no personal data
+    assert "Student Name" not in raw and "me@example.com" not in raw and "240103028" not in raw   # no personal data
 
 
 @pytest.mark.parametrize("body", [

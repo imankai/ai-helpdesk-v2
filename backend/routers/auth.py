@@ -33,7 +33,7 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)) -> Tok
     wait = login_limiter.blocked(ip)
     if wait:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts", headers={"Retry-After": str(wait)})
-    user = db.scalar(select(User).where(User.login == body.login.strip().lower()))
+    user = db.scalar(select(User).where(User.login == body.login))
     ok = verify_password(body.password, user.password_hash if user else _DUMMY_HASH)
     if not user or not ok:
         login_limiter.fail(ip)

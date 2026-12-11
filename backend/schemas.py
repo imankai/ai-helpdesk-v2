@@ -1,8 +1,9 @@
 """Pydantic schemas. Field names follow the front end (app.js): n, uid, who, office, desc, at (ms since epoch)…"""
+import re
 from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 OFFICES = ("Registrar", "IT Support", "Finance", "Student Affairs")
 Office = Literal["Registrar", "IT Support", "Finance", "Student Affairs"]
@@ -21,9 +22,26 @@ def ms(dt: datetime | None) -> int:
 
 
 # ---------- auth ----------
+STUDENT_ID_RE = re.compile(r"[0-9]{9}")          # year of admission (2) + programme (4) + number (3)
+
+
+def valid_login(login: str) -> bool:
+    """A student ID of exactly 9 digits, or "staff"."""
+    return login == "staff" or STUDENT_ID_RE.fullmatch(login) is not None
+
+
 class LoginIn(BaseModel):
-    login: str = Field(min_length=1, max_length=64, examples=["24010302"])
+    login: str = Field(min_length=1, max_length=64, examples=["240103028"],
+                       description='Student ID (exactly 9 digits) or "staff"')
     password: str = Field(min_length=1, max_length=128, examples=["demo123"])
+
+    @field_validator("login")
+    @classmethod
+    def _login_format(cls, v: str) -> str:
+        v = v.strip().lower()
+        if not valid_login(v):
+            raise ValueError('a student ID has 9 digits; the staff login is "staff"')
+        return v
 
 
 class TokenOut(BaseModel):

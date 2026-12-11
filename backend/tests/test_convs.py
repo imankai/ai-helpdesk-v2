@@ -19,10 +19,10 @@ def test_visitors_have_no_history(client):
 
 
 def test_own_conversations_only(client):
-    a = auth(token(client, "24010301"))
+    a = auth(token(client, "250103176"))
     seeded = client.get("/api/convs", headers=a).json()
     assert len(seeded) == 3 and all(c["msgs"] for c in seeded)
-    b = auth(token(client, "24010302"))
+    b = auth(token(client, "240103028"))
     assert {c["id"] for c in client.get("/api/convs", headers=b).json()}.isdisjoint({c["id"] for c in seeded})
     cid = seeded[0]["id"]
     # someone else's conversation: not found for reading by id, continuing and deleting
@@ -36,7 +36,7 @@ def test_own_conversations_only(client):
 
 
 def test_start_continue_search_delete(client):
-    a = auth(token(client, "24010302"))
+    a = auth(token(client, "240103028"))
     r = client.post("/api/convs", headers=a, json={"cid": "c1796-new", "msgs": [ME]})
     assert r.status_code == 201 and r.json()["msgs"][0]["t"] == "Where is room F305?"
     r = client.post("/api/convs/c1796-new/messages", headers=a, json={"msgs": [BOT]})
@@ -51,7 +51,7 @@ def test_start_continue_search_delete(client):
 
 
 def test_html_is_sanitized(client):
-    a = auth(token(client, "24010302"))
+    a = auth(token(client, "240103028"))
     evil = {"c": "row", "h": '<div class="bub" onclick="steal()">Hi<script>alert(1)</script><img src=x onerror=alert(1)>'
                               '<a href="javascript:alert(1)">x</a><span style="background:url(//evil)">y</span></div>'}
     h = client.post("/api/convs", headers=a, json={"cid": "evil", "msgs": [evil]}).json()["msgs"][0]["h"]
@@ -62,7 +62,7 @@ def test_html_is_sanitized(client):
 
 
 def test_limits_30_conversations_and_150_messages(client):
-    a = auth(token(client, "24010304"))
+    a = auth(token(client, "240103009"))
     for i in range(31):
         client.post("/api/convs", headers=a, json={"cid": f"c{i:03d}", "msgs": [ME]})
     ids = [c["id"] for c in client.get("/api/convs", headers=a).json()]
@@ -72,10 +72,10 @@ def test_limits_30_conversations_and_150_messages(client):
 
 
 def test_delete_history_keeps_tickets_and_anonymises_the_log(client):
-    a = auth(token(client, "24010303"))
+    a = auth(token(client, "240103004"))
     client.post("/api/events", headers=a, json={"kind": "fb", "up": False, "question": "q", "answer": "a"})
     client.post("/api/events", headers=a, json={"kind": "q", "intent": "reg"})
-    other = auth(token(client, "24010301"))
+    other = auth(token(client, "250103176"))
     client.post("/api/events", headers=other, json={"kind": "fb", "up": True, "question": "q", "answer": "a"})
     before = client.get("/api/me/summary", headers=a).json()
     assert before["convs"] == 3 and before["ratings"] == 2 and before["questions"] >= 1      # 1 seeded rating + 1 new
@@ -104,7 +104,7 @@ def test_conversations_seeded_on_their_own(client):
 def test_a_conversation_created_by_a_parallel_request_gets_the_rows(client, monkeypatch):
     """Two requests starting the same conversation at once: the second adds its rows instead of failing (unique owner + cid)."""
     from routers import convs as convs_router
-    a = auth(token(client, "24010302"))
+    a = auth(token(client, "240103028"))
     assert client.post("/api/convs", headers=a, json={"cid": "race", "msgs": [ME]}).status_code == 201
     real, calls = convs_router.find_own, []
 

@@ -18,7 +18,7 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    login: Mapped[str] = mapped_column(String(64), unique=True, index=True)   # student ID (8 digits) or "staff"
+    login: Mapped[str] = mapped_column(String(64), unique=True, index=True)   # student ID (9 digits) or "staff"
     password_hash: Mapped[str] = mapped_column(String(100))                  # bcrypt, never the password
     role: Mapped[str] = mapped_column(String(16))                            # student | staff
     name: Mapped[str] = mapped_column(String(100))

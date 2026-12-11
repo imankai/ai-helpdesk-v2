@@ -308,7 +308,7 @@
   "v": false,
   "at": -53999999,
   "role": "student",
-  "uid": "24010303",
+  "uid": "240103004",
   "q": "Can I pay tuition in installments?",
   "a": "I'm not sure about that, so I won't guess. Contact the Student Service Center.",
   "c": "No answer about installments."
@@ -318,7 +318,7 @@
   "v": false,
   "at": -107999999,
   "role": "student",
-  "uid": "24010301",
+  "uid": "250103176",
   "q": "How do I reset my password?",
   "a": "Open the Student Portal login page and choose “Forgot password”.",
   "c": ""

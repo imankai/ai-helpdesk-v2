@@ -73,7 +73,7 @@ app = FastAPI(
     title="HelpDesk v2 API",
     version="2.0.0",
     description="University Help Desk (student project). Sign in with POST /api/auth/login "
-                "(demo: 24010302 / demo123, staff / demo123), copy access_token and press **Authorize**.",
+                "(demo: 240103028 / demo123, staff / demo123), copy access_token and press **Authorize**.",
     lifespan=lifespan,
 )
 
