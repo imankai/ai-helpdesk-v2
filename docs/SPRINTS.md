@@ -2,7 +2,7 @@
 
 Product backlog for the INF451 course project: 28 user stories in 7 two-week sprints.
 
-All data in the project is fictional. This is a student project, not an official SDU service.
+All data in the project is fictional, except the student IDs of the four team members' demo accounts (used with their consent). Demo accounts use 9-digit student IDs in the SDU format. This is a student project, not an official SDU service.
 
 ## Priority legend
 

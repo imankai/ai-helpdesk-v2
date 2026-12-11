@@ -65,10 +65,11 @@ const HDAPI=(()=>{
     if(!await start())return false;
     try{keep(await req('POST','/api/auth/guest'));return true}catch(_){return false}}
   function logout(){detach();ss.set('hd-token',null);ss.set('hd-seen',null)}
-  /* demo students that exist only on the server (24010305, 24010306): a plain profile without the demo records of app.js */
+  /* demo students that exist only on the server (fictional IDs numbered 9xx): a plain profile without the demo records of app.js;
+     the year of study and the programme come from the ID (idProfile in app.js) */
   const extra={};
   function account(k){const t=tok();if(!t||t.sub!==k||t.role!=='student')return null;
-    const n=t.name||k;return extra[k]||(extra[k]={role:'student',full:n,name:n,first:n,ini:n.charAt(0).toUpperCase(),color:'#5a6a80',major:'Information Systems',year:3,
+    const n=t.name||k,p=idProfile(k);return extra[k]||(extra[k]={role:'student',full:n,name:n,first:n,ini:n.charAt(0).toUpperCase(),color:'#5a6a80',major:p.major,year:p.year,
       advisor:'Ayaulym',tuition:0,paid:0,due:null,hold:null,sch:'none',courses:[],login:k,id:k,mail:n.toLowerCase()+'@university.demo',dorm:null})}
 
   /* ---------- server data in st (SRV_KEYS in app.js: tickets, live chats, knowledge base …) ---------- */

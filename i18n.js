@@ -411,6 +411,7 @@ const D={
  'api.err':["The server could not do this. Please try again.","Сервер мұны орындай алмады. Қайталап көріңіз.","Сервер не смог это выполнить. Попробуйте ещё раз."],
  'api.limited':["Too many failed attempts. Please wait 10 minutes and try again.","Сәтсіз әрекеттер тым көп. 10 минут күтіп, қайталап көріңіз.","Слишком много неудачных попыток. Подождите 10 минут и попробуйте снова."],
  'api.expired':["Your session has expired. Please sign in again.","Сеанс мерзімі аяқталды. Қайта кіріңіз.","Сеанс истёк. Войдите снова."],
+ 'login.fmt':["A student ID has exactly 9 digits. Staff sign in with the login staff.","Студенттік ID дәл 9 саннан тұрады. Қызметкерлер staff логинімен кіреді.","Студенческий ID состоит ровно из 9 цифр. Сотрудники входят с логином staff."],
  'login.err':["Wrong ID or password. Pick a demo account below; the password is demo123.","ID немесе құпиясөз қате. Төмендегі демо-аккаунтты таңдаңыз; құпиясөз: demo123.","Неверный ID или пароль. Выберите демо-аккаунт ниже; пароль: demo123."],
  'login.or':["or","немесе","или"],
  'login.guest':["Continue as visitor","Қонақ ретінде жалғастыру","Продолжить как гость"],
@@ -781,7 +782,7 @@ const D={
  'pw.id':["Student ID","Студенттік ID","Студенческий ID"],
  'pw.send':["Send reset link","Сілтеме жіберу","Отправить ссылку"],
  'pw.sent':["If this ID is registered, a reset link has been sent to the university email linked to it. Open it and set a new password. (Demo: nothing is sent.)","Егер бұл ID тіркелген болса, оған байланысты университеттік поштаға сілтеме жіберілді. Оны ашып, жаңа құпиясөз орнатыңыз. (Демо: ештеңе жіберілмейді.)","Если этот ID зарегистрирован, ссылка для сброса отправлена на привязанную университетскую почту. Откройте её и задайте новый пароль. (Демо: ничего не отправляется.)"],
- 'pw.err':["Enter your 8-digit student ID.","8 таңбалы студенттік ID енгізіңіз.","Введите 8-значный студенческий ID."],
+ 'pw.err':["Enter your 9-digit student ID.","9 таңбалы студенттік ID енгізіңіз.","Введите 9-значный студенческий ID."],
  'tk.steps':["Steps already tried ({t}):","Орындалған қадамдар ({t}):","Уже выполненные шаги ({t}):"],
  'tk.stepsA':["The self-help steps you already tried ({t}) are attached to the ticket.","Сіз орындаған қадамдар ({t}) өтінімге қосылды.","Шаги, которые вы уже выполнили ({t}), приложены к заявке."],
  /* US5 course check */

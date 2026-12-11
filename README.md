@@ -2,7 +2,7 @@
 
 A prototype chat assistant for university students. It answers common questions, uses each student's own (fictional) data, creates help tickets and hands the conversation over to staff.
 
-This is a student course project for **INF451**. It is **not an official SDU service**, and **all data in it is fictional** (students, IDs, balances, tickets, advisors).
+This is a student course project for **INF451**. It is **not an official SDU service**, and **all data in it is fictional** (students, balances, grades, tickets, advisors). The only real values are the student IDs of the team's own four demo accounts, used with the team's consent; every other demo student has a made-up ID.
 
 Developed by a student team as part of INF451.
 
@@ -116,20 +116,11 @@ The full product backlog (28 user stories in 7 two-week sprints, with estimates,
 
 ## Demo accounts
 
-Password for every account: `demo123`
+Demo accounts use 9-digit IDs, password `demo123`. The staff account signs in with the login `staff` (same password): ticket board, review queue, analytics, knowledge base, announcements, attendance (demo), housing requests, live chats, reply templates, Lost & Found.
 
-| Login | Role | Notes |
-|---|---|---|
-| `24010301` | Student | Tuition with an unpaid balance, library hold on registration (2 library books, one overdue); GPA 3.12, 128 credits; Student House, Block 1, room 312 |
-| `24010302` | Student | Enrollment certificate DR-1001 ready for pickup; studies on a state grant, no balance, no holds; GPA 3.67, 134 credits; 4 of 6 absences in INF451 (absence warning); does not live in a dormitory |
-| `24010303` | Student | Tuition paid in full, no holds; GPA 2.85, 121 credits; Student House, Block 2, room 105 (repair request in progress) |
-| `24010304` | Student | Tuition with an unpaid balance (overdue since 12.11), Finance hold on registration; GPA 3.40, 126 credits; Student House, Block 2, room 418; lost-item request LF-1001 (student ID card), a matching document is in Lost & Found |
-| `24010305`, `24010306` | Student | Dana and Timur: exist only on the v2 server (their tickets are in the demo data); a plain profile without the demo records above |
-| `staff` | Staff | Ticket board, review queue, analytics, knowledge base, announcements, attendance (demo), housing requests, live chats, reply templates, Lost & Found |
+A student ID follows the SDU format: two digits for the year of admission, four for the programme (`0103` Information Systems, `0107` Computer Science) and a three-digit number. A student ID with any other number of digits is refused, in the browser and on the server. The accounts are not listed on the sign-in screen. **Continue as visitor** opens the chat without an account.
 
-Student IDs have 8 digits. The accounts are listed only here, not on the sign-in screen. **Continue as visitor** opens the chat without an account.
-
-Data saved in the browser by an earlier version (with the old 9-digit IDs) is replaced by the new demo data automatically.
+Data saved in the browser by an earlier version is replaced by the new demo data automatically. On the server, the accounts of the first demo are renamed to the new IDs at start-up, together with their tickets, live chats, conversations and ratings (`backend/migrate.py`).
 
 ## How to run
 

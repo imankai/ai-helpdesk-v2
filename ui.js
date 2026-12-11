@@ -241,7 +241,7 @@ $('new-chat').onclick=()=>{newChat();$('q').focus()};
 const stepsBlock=t=>t.steps?'<div class="steps"><b>'+esc(tr('tk.steps',{t:t.steps.t}))+'</b><ol>'+t.steps.l.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol></div>':'';
 /* US2: demo self-service password reset; only the student ID is asked, never a password, and the answer does not reveal whether the ID exists */
 $('pw-form').onsubmit=e=>{e.preventDefault();const v=$('pw-id').value.trim(),m=$('pw-msg');
-  m.textContent=tr(/^\d{8}$/.test(v)?'pw.sent':'pw.err');m.hidden=false;m.classList.toggle('bad',!/^\d{8}$/.test(v));if(/^\d{8}$/.test(v))$('pw-id').value=''};
+  const ok=isStudentId(v);m.textContent=tr(ok?'pw.sent':'pw.err');m.hidden=false;m.classList.toggle('bad',!ok);if(ok)$('pw-id').value=''};
 /* ---------- rating of resolved tickets ---------- */
 function rateBlock(t){
   if(t.status!=='Resolved')return '';
@@ -271,7 +271,7 @@ function renderHome(mine,ap){
   const b=U.tuition-U.paid,nw=s=>'<span class="nw">'+s+'</span>',next=ap[0];
   $('hello').textContent=tr(greetKey(),{n:U.first});
   $('home-av').textContent=(U.first||U.name||'?').charAt(0).toUpperCase();
-  $('home-sub').textContent=U.major+', '+yearLbl(U.year)+' · ID '+U.id;
+  $('home-sub').textContent=[U.major,U.year&&yearLbl(U.year)].filter(Boolean).join(', ')+' · ID '+U.id;
   $('tile-pay-t').textContent=tr(U.grant?'t.grant':'t.pay');
   $('tile-pay').title=tr(U.grant?'t.grant.s':'t.pay.s');
   $('tile-pay').dataset.qk=U.grant?'q.grant':'q.pay';
@@ -569,7 +569,7 @@ $('kb-detail').onsubmit=ev=>{ev.preventDefault();kbPublish(ev.target)};
 $('kb-detail').oninput=ev=>{const fs=ev.target.closest('.kbl');if(fs&&fs.classList.contains('bad')){const d=kbForm($('kb-form'));fs.classList.toggle('bad',kbMissing(d).includes(fs.dataset.l))}};
 
 /* ---------- staff: Attendance (demo) — simulates a teacher marking an absence (US18) ---------- */
-let attSel={uid:'24010302',c:'INF451'},attMsg='';
+let attSel={uid:'240103028',c:'INF451'},attMsg='';
 const STUDENTS=()=>Object.values(ACCOUNTS).filter(a=>a.role==='student');
 function renderAtt(){
   if(!isStaff()){$('att').innerHTML='';attMsg='';return}
@@ -953,7 +953,7 @@ const STORIES=[
   {id:'US26',t:'Canned Replies for Live Chat',s:7,p:3,st:'Done'},
   {id:'US27',t:'Study Room Booking',s:7,p:5,st:'Done'},
   {id:'US28',t:'Personal Data Privacy Controls',s:7,p:4,st:'Done'}];
-const TEAM=[['24010304','role.po'],['24010301','role.sm'],['24010302','role.dev'],['24010303','role.dev']];
+const TEAM=[['240103009','role.po'],['250103176','role.sm'],['240103028','role.dev'],['240103004','role.dev']];
 let aboutTab='overview';
 const inSprint=n=>STORIES.filter(s=>s.s===n);
 const pts=n=>inSprint(n).reduce((a,s)=>a+s.p,0);
@@ -1134,6 +1134,7 @@ let loginBusy=false;
 $('login-form').onsubmit=async e=>{e.preventDefault();
   const f=e.target,k=f.login.value.trim().toLowerCase(),pw=f.password.value;
   if(loginBusy)return;
+  if(!loginOk(k))return loginErr(tr('login.fmt'));     /* a student ID has exactly 9 digits; the staff login is "staff" */
   if(typeof HDAPI!=='undefined'&&HDAPI.wanted()&&HDAPI.state()!=='offline'){
     const b=f.querySelector('[type=submit]');loginBusy=true;if(b)b.disabled=true;
     const r=await HDAPI.login(k,pw);loginBusy=false;if(b)b.disabled=false;
