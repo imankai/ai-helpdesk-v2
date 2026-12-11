@@ -79,8 +79,9 @@ def test_old_ids_are_renamed_and_their_data_moves(migrated):
             assert _count(db, model, col.in_(list(ID_MAP))) == 0
         # the rename is not a new activity: updated_at stays
         assert db.get(Ticket, 10229).updated_at.replace(tzinfo=timezone.utc) == LONG_AGO
-        # the demo tickets were not seeded again on top of the existing ones
-        assert _count(db, Ticket) == 2
+        # the first demo's tickets were not seeded again on top of the existing ones (only the new demo tickets were added)
+        assert _count(db, Ticket, Ticket.is_seed.is_(False)) == 2
+        assert _count(db, Ticket, Ticket.seed_key.like("t%")) == 0
 
 
 def test_running_twice_changes_nothing_and_adds_no_duplicates(migrated):

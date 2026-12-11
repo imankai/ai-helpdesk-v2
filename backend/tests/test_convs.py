@@ -86,7 +86,7 @@ def test_delete_history_keeps_tickets_and_anonymises_the_log(client):
     assert client.get("/api/tickets", headers=a).json() == tickets_before and len(tickets_before) == 1      # tickets stay
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(Event).where(Event.kind == "q", Event.intent == "reg")) >= 10  # counts kept
-        assert db.scalar(select(func.count()).select_from(Ticket)) == 8
+        assert db.scalar(select(func.count()).select_from(Ticket)) == 8 + len(seed.load_seed("demo")["tickets"])
     # other users are not touched
     assert client.get("/api/me/summary", headers=other).json()["convs"] == 3
     assert client.get("/api/me/summary", headers=other).json()["ratings"] >= 2

@@ -4,7 +4,7 @@ Works with PostgreSQL and SQLite: JSON columns use the generic JSON type, times 
 """
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db import Base
@@ -33,11 +33,14 @@ class Ticket(Base):
     who: Mapped[str] = mapped_column(String(100))                            # author's name at creation time
     office: Mapped[str] = mapped_column(String(40))
     description: Mapped[str] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String(20), default="Open")          # Open | In progress | Resolved
+    status: Mapped[str] = mapped_column(String(20), default="Open")          # Open | In progress | Resolved | Closed
     priority: Mapped[str] = mapped_column(String(10), default="medium")      # high | medium | low
     steps: Mapped[dict | None] = mapped_column(JSON, nullable=True)          # self-help steps tried: {t, l: [..]}
     replies: Mapped[list] = mapped_column(JSON, default=list)                # [{text, at}] at = ms since epoch
     rating: Mapped[dict | None] = mapped_column(JSON, nullable=True)         # {stars, comment, at}
+    # demo record added by seed.py (seed_key names it, so a second run does not add it again); False = created by a user
+    is_seed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    seed_key: Mapped[str | None] = mapped_column(String(40), nullable=True, unique=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -54,6 +57,8 @@ class ChatSession(Base):
     status: Mapped[str] = mapped_column(String(10), default="wait")          # wait | active | closed
     staff_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     hist: Mapped[list] = mapped_column(JSON, default=list)                   # the bot conversation before the handover
+    is_seed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())   # demo chat added by seed.py
+    seed_key: Mapped[str | None] = mapped_column(String(40), nullable=True, unique=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 

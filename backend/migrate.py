@@ -16,11 +16,13 @@ must have 9 digits. A token issued for an old ID gets 401 for the same reason (s
 """
 import logging
 
-from sqlalchemy import select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import inspect, select, text, update
+from sqlalchemy.engine import Engine
+from sqlalchemy.exc import IntegrityError, OperationalError, ProgrammingError
 from sqlalchemy.orm import Session
 
 from db import SessionLocal
+from db import engine as default_engine
 from models import ChatMessage, ChatSession, Conversation, Event, Ticket, User
 
 log = logging.getLogger("helpdesk.migrate")
@@ -85,3 +87,30 @@ def migrate_student_ids(session_factory=SessionLocal) -> int:
     if n:
         log.info("student IDs: %d rows moved from the old 8-digit IDs", n)
     return n
+
+
+# ---------- demo-record markers: columns added after the tables were first created ----------
+SEED_COLUMNS = ("tickets", "chat_sessions")
+
+
+def add_seed_columns(eng: Engine = default_engine) -> list[str]:
+    """create_all does not add new columns to a table that already exists (the production database), so is_seed and seed_key
+    of tickets and chat_sessions are added here when missing. Existing rows get is_seed = false and no seed_key: they are
+    kept as they are. Idempotent: a column that is already there is skipped."""
+    added = []
+    for table in SEED_COLUMNS:
+        have = {c["name"] for c in inspect(eng).get_columns(table)}
+        for col, ddl in (("is_seed", "BOOLEAN NOT NULL DEFAULT FALSE"), ("seed_key", "VARCHAR(40)")):
+            if col in have:
+                continue
+            try:
+                with eng.begin() as conn:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}"))
+                added.append(f"{table}.{col}")
+            except (OperationalError, ProgrammingError):          # added by another process a moment earlier
+                log.info("%s.%s: already added", table, col)
+        with eng.begin() as conn:
+            conn.execute(text(f"CREATE UNIQUE INDEX IF NOT EXISTS ix_{table}_seed_key ON {table} (seed_key)"))
+    if added:
+        log.info("columns added: %s", ", ".join(added))
+    return added

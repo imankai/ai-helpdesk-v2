@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from db import SessionLocal, get_db
 from models import ChatMessage, ChatSession, utcnow
+from programs import profile
 from schemas import ChatStartIn, MessageOut, SessionOut, ms
 from security import CurrentUser, allowed_origins, current_user, decode_token, require_roles
 
@@ -44,7 +45,8 @@ def message_out(m: ChatMessage) -> MessageOut:
 
 
 def session_out(s: ChatSession) -> SessionOut:
-    return SessionOut(id=s.id, uid=s.owner, role=s.owner_role, who=s.who, lang=s.lang, status=s.status, staff=s.staff_name,
+    prog, year = profile(s.owner) if s.owner_role == "student" else (None, None)
+    return SessionOut(id=s.id, uid=s.owner, role=s.owner_role, who=s.who, prog=prog, year=year, lang=s.lang, status=s.status, staff=s.staff_name,
                       at=ms(s.created_at), upd=ms(s.updated_at), hist=s.hist or [],
                       msgs=[message_out(m) for m in s.messages[-MAX_MSGS:]])
 

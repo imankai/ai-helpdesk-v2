@@ -1,3 +1,4 @@
+from seed import load_seed
 from tests.conftest import auth, token
 
 
@@ -7,7 +8,7 @@ def test_student_sees_only_own_tickets(client):
     mine = r.json()
     assert {t["n"] for t in mine} == {10230, 10224} and all(t["uid"] == "250107901" for t in mine)
     staff = client.get("/api/tickets", headers=auth(token(client, "staff"))).json()
-    assert len(staff) == 8
+    assert len(staff) == 8 + len(load_seed("demo")["tickets"])
 
 
 def test_student_cannot_set_another_student_id(client):
@@ -17,7 +18,7 @@ def test_student_cannot_set_another_student_id(client):
     assert r.status_code == 201
     created = r.json()
     assert created["uid"] == "240103028" and created["who"] == "Imangali" and created["status"] == "Open"
-    assert created["n"] == 10232                                   # numbering continues after the demo tickets
+    assert created["n"] > max(x["n"] for x in client.get("/api/tickets", headers=auth(token(client, "staff"))).json() if x["n"] != created["n"])
     other = client.get("/api/tickets", headers=auth(token(client, "250103176"))).json()
     assert created["n"] not in {x["n"] for x in other}
 

@@ -6,6 +6,7 @@ from sqlalchemy import select
 from db import SessionLocal
 from models import User
 from security import JWT_SECRET
+from seed import USERS
 from tests.conftest import auth, token
 
 
@@ -46,7 +47,7 @@ def test_login_must_be_9_digits_or_staff(client):
 def test_passwords_are_stored_as_bcrypt_hashes(client):
     with SessionLocal() as db:
         users = db.scalars(select(User)).all()
-    assert len(users) == 8
+    assert len(users) == len(USERS)
     assert all(u.password_hash.startswith("$2") and "demo123" not in u.password_hash for u in users)
 
 

@@ -119,7 +119,7 @@ def test_new_tables_are_seeded_on_a_non_empty_database_and_seeding_twice_adds_no
         assert db.scalar(select(func.count()).select_from(KbEntry)) == 55
         assert db.scalar(select(func.count()).select_from(KbVersion)) == 55
         assert db.scalar(select(func.count()).select_from(User)) == len(seed.USERS)
-        assert db.scalar(select(func.count()).select_from(Ticket)) == 8
+        assert db.scalar(select(func.count()).select_from(Ticket)) == 8 + len(seed.load_seed("demo")["tickets"])
 
 
 def test_cors_preflight_allows_put_for_the_site(client):

@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 OFFICES = ("Registrar", "IT Support", "Finance", "Student Affairs")
 Office = Literal["Registrar", "IT Support", "Finance", "Student Affairs"]
-Status = Literal["Open", "In progress", "Resolved"]
+Status = Literal["Open", "In progress", "Resolved", "Closed"]
 Priority = Literal["high", "medium", "low"]
 Lang = Literal["en", "kk", "ru"]
 
@@ -94,6 +94,8 @@ class TicketOut(BaseModel):
     n: int
     uid: str
     who: str
+    prog: str | None = None     # programme code of the author (programs.js), from the student ID
+    year: int | None = None     # year of study of the author, 1-4
     office: str
     desc: str
     status: str
@@ -127,6 +129,8 @@ class SessionOut(BaseModel):
     uid: str
     role: str
     who: str
+    prog: str | None = None     # student's programme code and year of study (None for a visitor)
+    year: int | None = None
     lang: str
     status: str
     staff: str | None = None

@@ -19,8 +19,8 @@ from sqlalchemy.orm import Session
 
 import models  # noqa: F401 - registers the tables
 from db import Base, SessionLocal, engine
-from migrate import migrate_student_ids
-from models import Conversation, ConversationMessage, Event, KbEntry, KbVersion, Ticket, User
+from migrate import add_seed_columns, migrate_student_ids
+from models import ChatMessage, ChatSession, Conversation, ConversationMessage, Event, KbEntry, KbVersion, Ticket, User
 from sanitize import clean_html, text_of
 from security import hash_password
 
@@ -29,7 +29,7 @@ log = logging.getLogger("helpdesk.seed")
 DEMO_PASSWORD = "demo123"
 # student ID: 2 digits year of admission (26 = 1st year … 23 = 4th year), 4 digits programme (0103 Information Systems,
 # 0107 Computer Science), 3 digits number. The team's four accounts are real IDs (3rd year Information Systems in the
-# front end whatever the first digits say); the others are fictional and always numbered 9xx.
+# front end whatever the first digits say); the others are fictional and always numbered 9xx. Programme codes: programs.js.
 USERS = [
     ("250103176", "student", "Kamshat"),
     ("240103028", "student", "Imangali"),
@@ -38,6 +38,16 @@ USERS = [
     ("250107901", "student", "Dana"),
     ("230107902", "student", "Timur"),
     ("260103903", "student", "Aruzhan"),
+    ("230204904", "student", "Aigerim"),
+    ("250301905", "student", "Nursultan"),
+    ("240402906", "student", "Zarina"),
+    ("260501907", "student", "Yerassyl"),
+    ("240601908", "student", "Tomiris"),
+    ("230107909", "student", "Alikhan"),
+    ("250103910", "student", "Laura"),
+    ("260204911", "student", "Bekzat"),
+    ("240301912", "student", "Sofia"),
+    ("250402913", "student", "Miras"),
     ("staff", "staff", "Help Desk Staff"),
 ]
 
@@ -62,7 +72,7 @@ def _tickets(now: datetime) -> list[Ticket]:
          {"stars": 4, "comment": "Solved, but I waited a day.", "at": at(88)}),
     ]
     return [Ticket(id=n, student_id=uid, who=who, office=o, description=d, status=s, created_at=h(ago), updated_at=h(ago),
-                   priority=p, replies=r, rating=rt) for n, uid, who, o, d, s, ago, p, r, rt in rows]
+                   priority=p, replies=r, rating=rt, is_seed=True, seed_key=f"t{n}") for n, uid, who, o, d, s, ago, p, r, rt in rows]
 
 
 SEED_DIR = Path(__file__).with_name("seed_data")
@@ -148,9 +158,55 @@ def seed_convs(db: Session) -> int:
     return n
 
 
+def _keys(db: Session, model) -> set[str]:
+    return set(db.scalars(select(model.seed_key).where(model.seed_key.is_not(None))))
+
+
+def seed_demo_tickets(db: Session) -> int:
+    """More demo tickets of the fictional students of all programmes (seed_data/demo.json), the last ~14 days. Each has a
+    seed_key: only the ones not in the database yet are added, so this also runs on a database that already has tickets."""
+    now, have = datetime.now(timezone.utc), _keys(db, Ticket)
+    names = {u[0]: u[2] for u in USERS}
+    at = lambda h: now - timedelta(hours=h)                                       # noqa: E731
+    ms_ = lambda h: int(at(h).timestamp() * 1000)                                 # noqa: E731
+    n = 0
+    for t in load_seed("demo")["tickets"]:
+        if t["key"] in have:
+            continue
+        r = t.get("rating")
+        db.add(Ticket(student_id=t["uid"], who=names[t["uid"]], office=t["office"], description=t["desc"], status=t["status"],
+                      priority=t["prio"], replies=[{"text": x["text"], "at": ms_(x["ago"])} for x in t.get("replies", [])],
+                      rating={"stars": r["stars"], "comment": r["comment"], "at": ms_(r["ago"])} if r else None,
+                      created_at=at(t["ago"]), updated_at=at(min([t["ago"]] + [x["ago"] for x in t.get("replies", [])])), is_seed=True, seed_key=t["key"]))
+        n += 1
+    return n
+
+
+def seed_demo_chats(db: Session) -> int:
+    """Demo live chats (seed_data/demo.json): students waiting for staff and closed chats with a few messages.
+    Added by seed_key, like the demo tickets."""
+    now, have = datetime.now(timezone.utc), _keys(db, ChatSession)
+    names = {u[0]: u[2] for u in USERS}
+    at = lambda m: now - timedelta(minutes=m)                                     # noqa: E731
+    n = 0
+    for c in load_seed("demo")["chats"]:
+        if c["key"] in have:
+            continue
+        msgs = c.get("msgs", [])
+        s = ChatSession(owner=c["uid"], owner_role="student", who=names[c["uid"]], lang=c["lang"], status=c["status"],
+                        staff_name=c.get("staff"), hist=c["hist"], created_at=at(c["ago"]),
+                        updated_at=at(msgs[-1]["ago"] if msgs else c["ago"]), is_seed=True, seed_key=c["key"])
+        s.messages = [ChatMessage(kind=m["by"], author=c["uid"] if m["by"] in ("s", "xs") else "staff", text=m.get("t"),
+                                  created_at=at(m["ago"])) for m in msgs]
+        db.add(s)
+        n += 1
+    return n
+
+
 # one seeder per table: each runs only while its own table is empty (the production database already has users and tickets);
-# seed_users only adds the demo users that are missing
-SEEDERS = [("users", seed_users), ("tickets", seed_tickets), ("kb_entries", seed_kb), ("events", seed_events), ("conversations", seed_convs)]
+# seed_users only adds the demo users that are missing, the demo tickets and chats only the ones whose seed_key is missing
+SEEDERS = [("users", seed_users), ("tickets", seed_tickets), ("kb_entries", seed_kb), ("events", seed_events), ("conversations", seed_convs),
+           ("demo tickets", seed_demo_tickets), ("demo chats", seed_demo_chats)]
 
 
 def seed_all() -> dict[str, int]:
@@ -176,6 +232,7 @@ def init_db() -> None:
     """Creates the tables that do not exist yet (existing tables are left as they are), renames the old demo IDs (before seeding,
     so that the renamed users are not added again) and seeds."""
     Base.metadata.create_all(bind=engine)
+    add_seed_columns(engine)
     migrate_student_ids()
     seed_all()
 

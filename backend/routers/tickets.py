@@ -1,18 +1,19 @@
 """Tickets.
 
-GET   /api/tickets              staff: all tickets; student: only own
+GET   /api/tickets              staff: all tickets (optional filters ?prog=0402&year=3); student: only own
 POST  /api/tickets              student: new ticket; the author (student_id) is taken from the token, never from the body
 PATCH /api/tickets/{n}          staff only: status, priority, reply
 POST  /api/tickets/{n}/rating   the author of a resolved ticket: 1-5 stars and a comment (once)
 """
 import time
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from db import get_db
 from models import Ticket, User
+from programs import profile
 from routers.chat import hub
 from schemas import RatingIn, TicketIn, TicketOut, TicketPatch, ms
 from security import CurrentUser, require_roles
@@ -21,7 +22,8 @@ router = APIRouter(prefix="/api/tickets", tags=["tickets"])
 
 
 def ticket_out(t: Ticket) -> TicketOut:
-    return TicketOut(n=t.id, uid=t.student_id, who=t.who, office=t.office, desc=t.description, status=t.status,
+    prog, year = profile(t.student_id)
+    return TicketOut(n=t.id, uid=t.student_id, who=t.who, prog=prog, year=year, office=t.office, desc=t.description, status=t.status,
                      priority=t.priority or "medium", at=ms(t.created_at), replies=t.replies or [], steps=t.steps, rating=t.rating)
 
 
@@ -30,12 +32,16 @@ def now_ms() -> int:
 
 
 @router.get("", response_model=list[TicketOut], summary="Tickets: all for staff, own for a student")
-def list_tickets(db: Session = Depends(get_db),
+def list_tickets(prog: str | None = Query(None, pattern=r"^[0-9]{4}$", description="programme code, e.g. 0402"),
+                 year: int | None = Query(None, ge=1, le=4, description="year of study"),
+                 db: Session = Depends(get_db),
                  user: CurrentUser = Depends(require_roles("student", "staff"))) -> list[TicketOut]:
     q = select(Ticket).order_by(Ticket.created_at.desc())
     if user.role != "staff":
         q = q.where(Ticket.student_id == user.sub)
-    return [ticket_out(t) for t in db.scalars(q)]
+    rows = [ticket_out(t) for t in db.scalars(q)]
+    # programme and year are not stored: they come from the student ID (programs.py), so the filter runs here
+    return [t for t in rows if (prog is None or t.prog == prog) and (year is None or t.year == year)]
 
 
 @router.post("", response_model=TicketOut, status_code=status.HTTP_201_CREATED, summary="New ticket (student)")
