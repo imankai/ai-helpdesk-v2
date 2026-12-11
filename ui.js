@@ -1,6 +1,10 @@
 /* Interface: views, home, tickets, staff board, analytics, FAQ, About, notifications, language, theme, login. */
 const yearLbl=n=>tr('year',{n:ui==='en'?n+['th','st','nd','rd'][n<4?n:0]:n});
-const chip=s=>'<span class="chip'+({Open:' warn','In progress':' prog',Resolved:' done'}[s]||'')+'">'+esc(tr('st.'+s))+'</span>';
+const chip=s=>'<span class="chip'+({Open:' warn','In progress':' prog',Resolved:' done',Closed:' closed'}[s]||'')+'">'+esc(tr('st.'+s))+'</span>';
+/* a student's programme and year of study from the ID: "Law · 3rd year" ('' for staff and visitors) */
+const stuMeta=uid=>{const p=idProfile(uid);return[progName(p.prog),p.year&&yearLbl(p.year)].filter(Boolean).join(' · ')};
+/* the name in bold, then " · Law · 3rd year" */
+const stuName=(uid,who)=>{const m=stuMeta(uid);return '<b>'+esc(who||'')+'</b>'+(m?'<span class="pg"> · '+esc(m)+'</span>':'')};
 const dt=ts=>{const x=new Date(ts);return dmText(x)+', '+hmText(x)};
 const noteText=n=>n.type==='reply'?tr('n.reply',{n:n.n}):n.type==='status'?tr('n.status',{n:n.n,s:tr('st.'+n.s)}):
   n.type==='pay'?tr('n.pay',{m:money(n.amt),d:dmy(n.due)}):
@@ -17,7 +21,7 @@ const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 const PRIO=['high','medium','low'],SLA=24*3600e3;
 const prio=t=>t.priority||'medium';
 const byPrio=(a,b)=>PRIO.indexOf(prio(a))-PRIO.indexOf(prio(b))||a.at-b.at;
-const slaOpen=t=>t.status!=='Resolved'&&!(t.replies&&t.replies.length);
+const slaOpen=t=>!isDone(t)&&!(t.replies&&t.replies.length);
 const isOverdue=t=>slaOpen(t)&&t.at+SLA<Date.now();
 function slaLabel(t){
   if(!slaOpen(t))return '';
@@ -271,7 +275,7 @@ function renderHome(mine,ap){
   const b=U.tuition-U.paid,nw=s=>'<span class="nw">'+s+'</span>',next=ap[0];
   $('hello').textContent=tr(greetKey(),{n:U.first});
   $('home-av').textContent=(U.first||U.name||'?').charAt(0).toUpperCase();
-  $('home-sub').textContent=[U.major,U.year&&yearLbl(U.year)].filter(Boolean).join(', ')+' · ID '+U.id;
+  $('home-sub').textContent=[progName(U.prog),U.year&&yearLbl(U.year)].filter(Boolean).join(', ')+' · ID '+U.id;
   $('tile-pay-t').textContent=tr(U.grant?'t.grant':'t.pay');
   $('tile-pay').title=tr(U.grant?'t.grant.s':'t.pay.s');
   $('tile-pay').dataset.qk=U.grant?'q.grant':'q.pay';
@@ -282,7 +286,7 @@ function renderHome(mine,ap){
     (U.hold?'<div class="stat alert"><span class="k">'+tr('stat.holdk')+'</span><b class="v">'+tr('hold.'+U.hold)+'</b><span class="s">'+tr('hold.'+U.hold+'.s')+'</span></div>'
        :'<div class="stat ok"><span class="k">'+tr('stat.holdk')+'</span><b class="v">'+tr('stat.holdnone')+'</b><span class="s">'+tr('stat.holdnones',{d:nw(REG_B)})+'</span></div>')+
     '<div class="stat"><span class="k">'+tr('stat.nextk')+'</span><b class="v small">'+(next?fmt(next.at,ui):tr('stat.none'))+'</b><span class="s">'+esc(tr('stat.adv',{a:U.advisor}))+'</span></div>'+
-    '<div class="stat"><span class="k">'+tr('stat.openk')+'</span><b class="v">'+mine.filter(t=>t.status!=='Resolved').length+'</b><button type="button" class="textbtn" data-goto="tickets">'+tr('stat.viewt')+'</button></div>';
+    '<div class="stat"><span class="k">'+tr('stat.openk')+'</span><b class="v">'+mine.filter(t=>!isDone(t)).length+'</b><button type="button" class="textbtn" data-goto="tickets">'+tr('stat.viewt')+'</button></div>';
   const dl=[[REG_TO.getTime(),tr('dl.reg'),tr('dl.win')],
             [new Date('2027-01-23T00:00').getTime(),tr('dl.add'),tr('dl.spring')]];
   if(b)dl.push([new Date(U.due+'T00:00').getTime(),tr('dl.pay'),tr('dl.due',{m:money(b)})]);
@@ -298,15 +302,23 @@ function renderHome(mine,ap){
 }
 
 /* ---------- staff: kanban board with a ticket drawer ---------- */
-let sel=null, shown=null;
+let sel=null, shown=null, bdProg='', bdYear='', bdOptL=null;
+/* the programme and year filters: static selects (what is focused stays focused); their options follow the interface language */
+function bdFilterOpts(){if(bdOptL===ui)return;bdOptL=ui;
+  const o=(v,cur,l)=>'<option value="'+v+'"'+(v===cur?' selected':'')+'>'+esc(l)+'</option>';
+  $('s-fprog').innerHTML=o('',bdProg,tr('bd.fall'))+Object.keys(PROGS.programs).map(c=>o(c,bdProg,progName(c))).join('');
+  $('s-fyear').innerHTML=o('',bdYear,tr('bd.yall'))+[1,2,3,4].map(n=>o(String(n),bdYear,yearLbl(n))).join('')}
+const bdMatch=t=>{if(!bdProg&&!bdYear)return true;const p=idProfile(t.uid);return(!bdProg||p.prog===bdProg)&&(!bdYear||p.year===+bdYear)};
 function renderStaff(){
   if(!isStaff()){$('s-board').innerHTML=$('s-detail').innerHTML='';$('s-detail').hidden=$('s-scrim').hidden=true;return}
   const keep=shown===sel&&$('reply')?$('reply').value:'';
-  const all=st.tickets.slice().sort((a,b)=>b.at-a.at);
-  $('c-s').textContent=all.filter(t=>t.status!=='Resolved').length;
+  const every=st.tickets.slice().sort((a,b)=>b.at-a.at),all=every.filter(bdMatch);
+  $('c-s').textContent=every.filter(t=>!isDone(t)).length;
+  bdFilterOpts();
+  $('s-fcount').textContent=bdProg||bdYear?tr('bd.fcount',{n:all.length,m:every.length}):'';
   $('s-board').innerHTML=STATUS.map(s=>{const col=all.filter(t=>t.status===s).sort(byPrio);
     return '<section class="col" data-s="'+s.replace(' ','-')+'"><h3>'+tr('st.'+s)+' <span class="count">'+col.length+'</span></h3>'+
-      (col.length?col.map(t=>'<button type="button" class="tk'+(t.n===sel?' sel':'')+'" data-p="'+prio(t)+'" data-n="'+t.n+'"><span class="tkh"><span class="mono">#'+t.n+'</span><span class="prio '+prio(t)+'">'+tr('prio.'+prio(t))+'</span>'+slaLabel(t)+'</span><b class="nm">'+avatar(t.who)+esc(t.who)+'</b>'+
+      (col.length?col.map(t=>'<button type="button" class="tk'+(t.n===sel?' sel':'')+'" data-p="'+prio(t)+'" data-n="'+t.n+'"><span class="tkh"><span class="mono">#'+t.n+'</span><span class="prio '+prio(t)+'">'+tr('prio.'+prio(t))+'</span>'+slaLabel(t)+'</span><span class="nm">'+avatar(t.who)+'<span>'+stuName(t.uid,t.who)+'</span></span>'+
         '<span class="d">'+esc(t.desc)+'</span><span class="m">ID '+esc(t.uid||'')+' · '+esc(t.office)+' · '+dt(t.at)+((t.replies||[]).length?' · '+tr('d.repl',{n:t.replies.length}):'')+'</span></button>').join(''):'<div class="none">'+tr('bd.none')+'</div>')+'</section>'}).join('');
   const t=st.tickets.find(x=>x.n===sel);
   $('s-detail').hidden=$('s-scrim').hidden=!t;
@@ -317,7 +329,7 @@ function renderStaff(){
 }
 function detail(t){
   return '<div class="panel"><div class="ph"><h3>'+tr('d.ticket',{n:t.n})+'</h3><button type="button" class="ghost x" data-close aria-label="'+tr('d.close')+'">×</button></div>'+
-    '<div class="meta"><span>'+tr('d.student')+': <b>'+esc(t.who)+'</b> · ID '+esc(t.uid||'')+'</span><span>'+tr('th.office')+': <b>'+esc(t.office)+'</b></span><span>'+tr('th.created')+': <b>'+dt(t.at)+'</b></span>'+(slaOpen(t)?'<span>'+tr('sla.due')+': '+slaLabel(t)+'</span>':'')+'</div>'+
+    '<div class="meta"><span>'+tr('d.student')+': '+stuName(t.uid,t.who)+' · ID '+esc(t.uid||'')+'</span><span>'+tr('th.office')+': <b>'+esc(t.office)+'</b></span><span>'+tr('th.created')+': <b>'+dt(t.at)+'</b></span>'+(slaOpen(t)?'<span>'+tr('sla.due')+': '+slaLabel(t)+'</span>':'')+'</div>'+
     '<div class="selrow"><label class="fld inline" for="s-prio">'+tr('prio.label')+'<select id="s-prio">'+PRIO.map(p=>'<option value="'+p+'"'+(p===prio(t)?' selected':'')+'>'+tr('prio.'+p)+'</option>').join('')+'</select></label>'+
     '<label class="fld inline" for="s-status">'+tr('th.status')+'<select id="s-status">'+STATUS.map(s=>'<option value="'+s+'"'+(s===t.status?' selected':'')+'>'+tr('st.'+s)+'</option>').join('')+'</select></label></div>'+
     '<div class="thread"><div class="msg"><b>'+esc(t.who)+'</b><span>'+dt(t.at)+'</span><p>'+esc(t.desc)+'</p>'+stepsBlock(t)+'</div>'+
@@ -326,6 +338,7 @@ function detail(t){
     '<form id="s-form"><label class="fld" for="reply">'+tr('d.reply')+'<textarea id="reply" required placeholder="'+esc(tr('d.ph'))+'"></textarea></label>'+
     '<div class="btns"><button type="submit" class="primary">'+tr('d.send')+'</button></div></form></div>';
 }
+$('s-filter').onchange=e=>{if(e.target.id==='s-fprog')bdProg=e.target.value;else if(e.target.id==='s-fyear')bdYear=e.target.value;else return;renderStaff()};
 $('s-board').onclick=e=>{const r=e.target.closest('[data-n]');if(r){sel=+r.dataset.n;renderStaff();$('s-detail').querySelector('textarea').focus()}};
 const closeTicket=()=>{sel=null;renderStaff()};
 $('s-scrim').onclick=closeTicket;
@@ -387,12 +400,13 @@ function renderAnalytics(){
   const bars=(rows,cls)=>{const max=Math.max(1,...rows.map(r=>r[1]));
     return rows.map(([l,n,c])=>'<div class="brow"><span>'+esc(l)+'</span><div class="track"><i class="'+(c||cls||'')+'" style="width:'+Math.round(100*n/max)+'%"></i></div><b>'+n+'</b></div>').join('')};
   const over=st.tickets.filter(isOverdue).length,none='<div class="empty">'+tr('an.un.none')+'</div>';
+  const req=tk.map(t=>t.uid).concat((st.live||[]).filter(c=>inP(c.at)).map(c=>c.uid)).map(idProfile).filter(p=>p.prog||p.year);
   const kpi=(k,v,s,c)=>'<div class="stat'+(c?' '+c:'')+'"><span class="k">'+k+'</span><b class="v">'+v+'</b><span class="s">'+(s||'&nbsp;')+'</span></div>';
   $('an').innerHTML=
     '<div class="tabs2 anper" role="group" aria-label="'+esc(tr('an.period'))+'">'+AN_PER.map(p=>'<button type="button" data-per="'+p+'" aria-pressed="'+(anPer===p)+'">'+tr('an.p.'+p)+'</button>').join('')+'</div>'+
     '<div class="stats">'+kpi(tr('an.questions'),qs.length)+
       kpi(tr('an.unans'),qs.length?Math.round(100*un.length/qs.length)+'%':'—',qs.length?tr('an.unans.s',{u:un.length,n:qs.length}):tr('an.nodata'),un.length?'alert':'')+
-      kpi(tr('an.tickets'),tk.length,tr('an.tickets.s',{n:tk.filter(t=>t.status!=='Resolved').length}))+
+      kpi(tr('an.tickets'),tk.length,tr('an.tickets.s',{n:tk.filter(t=>!isDone(t)).length}))+
       kpi(tr('an.esc'),escN,tr('an.esc.s'))+
       kpi(tr('an.rating'),rated.length?avg+' ★':'—',rated.length?tr('an.rating.s',{n:rated.length}):tr('an.nodata'))+
       kpi(tr('an.helpful'),up+dn?Math.round(100*up/(up+dn))+'%':'—',up+dn?tr('an.helpful.s',{u:up,n:up+dn}):tr('an.nodata'))+
@@ -406,8 +420,13 @@ function renderAnalytics(){
       '<div class="unq"><div><b>'+esc(x.t)+'</b><span class="chips">'+(x.un?'<span class="chip warn">'+tr('an.un.un',{n:x.un})+'</span>':'')+(x.nh?'<span class="chip">'+tr('an.un.nh',{n:x.nh})+'</span>':'')+'<small>'+dt(x.at)+'</small></span></div>'+
       '<button type="button" class="ghost2" data-newq="'+i+'">'+tr('an.un.create')+'</button></div>').join(''):none)+'</section>'+
     '<div class="duo">'+
-      '<section class="blk"><h3 class="sect">'+tr('an.bystatus')+'</h3>'+bars(STATUS.map((s,i)=>[tr('st.'+s),tk.filter(t=>t.status===s).length,['o','p','g'][i]]))+'</section>'+
+      '<section class="blk"><h3 class="sect">'+tr('an.bystatus')+'</h3>'+bars(STATUS.map((s,i)=>[tr('st.'+s),tk.filter(t=>t.status===s).length,['o','p','g','m'][i]]))+'</section>'+
       '<section class="blk"><h3 class="sect">'+tr('an.byoffice')+'</h3>'+bars(OFFICES.map(o=>[o,tk.filter(t=>t.office===o).length]),'p')+'</section>'+
+    '</div>'+
+    /* who asks: students' tickets and live chats of the period by programme and by year of study (from the student ID) */
+    '<p class="hint anreq">'+tr('an.req.hint')+'</p><div class="duo" id="an-who">'+
+      '<section class="blk"><h3 class="sect">'+tr('an.byprog')+'</h3>'+bars(Object.keys(PROGS.programs).map(c=>[progName(c),req.filter(p=>p.prog===c).length]),'o')+'</section>'+
+      '<section class="blk"><h3 class="sect">'+tr('an.byyear')+'</h3>'+bars([1,2,3,4].map(n=>[yearLbl(n),req.filter(p=>p.year===n).length]),'g')+'</section>'+
     '</div>'+
     '<section class="blk"><h3 class="sect">'+tr('an.reviews')+'</h3>'+(rated.length?rated.slice().sort((a,b)=>b.rating.at-a.rating.at).slice(0,5).map(t=>
       '<div class="rev"><span class="stars">'+stars(t.rating.stars)+'</span> <span class="chip">'+esc(t.office)+'</span> <small>'+dt(t.rating.at)+'</small>'+
@@ -619,15 +638,15 @@ function renderLive(){
   $('lc-hours').textContent=tr('lc.hours',{a:LIVE_H.open+':00',b:LIVE_H.close+':00',s:tr(liveOn()?'lc.now.on':'lc.now.off')});
   const last=c=>{const m=c.msgs.filter(x=>x.t).slice(-1)[0]||c.hist.filter(x=>x.me).slice(-1)[0];return m?m.t:''};
   const item=c=>'<li><button type="button" class="lci'+(c.id===lcSel?' sel':'')+'" data-lc="'+esc(c.id)+'"'+(c.id===lcSel?' aria-current="true"':'')+'>'+
-    '<span class="lch">'+avatar(c.who)+'<b>'+esc(c.who)+'</b><span class="chip">'+LANG_SHORT[c.lang]+'</span>'+lcChip(c)+'</span>'+
+    '<span class="lch">'+avatar(c.who)+'<span>'+stuName(c.uid,c.who)+'</span><span class="chip">'+LANG_SHORT[c.lang]+'</span>'+lcChip(c)+'</span>'+
     '<span class="lcl">'+esc(last(c).slice(0,90))+'</span><small>ID '+esc(c.uid)+' · '+dt(c.at)+'</small></button></li>';
   $('lc-queue').innerHTML='<h3 class="sect">'+tr('lc.open')+' <span class="count">'+open.length+'</span></h3>'+(open.length?'<ul class="lcul">'+open.map(item).join('')+'</ul>':'<div class="empty">'+tr('lc.none')+'</div>')+
     (closed.length?'<h3 class="sect">'+tr('lc.closedL')+'</h3><ul class="lcul">'+closed.map(item).join('')+'</ul>':'');
   const c=all.find(x=>x.id===lcSel);
   if(!c){$('lc-head').innerHTML='<p class="hint">'+tr('lc.pick')+'</p>';$('lc-thread').innerHTML='';$('lc-thread').hidden=$('lc-form').hidden=true;lcShown=null;lcN=-1;return}
-  $('lc-head').innerHTML='<div class="lchead"><h3>'+avatar(c.who)+' '+esc(c.who)+' <small class="mono">ID '+esc(c.uid)+'</small></h3><span class="chip">'+esc(tr('lc.lang',{l:LANG_NAME[c.lang]}))+'</span>'+lcChip(c)+
+  $('lc-head').innerHTML='<div class="lchead"><h3>'+avatar(c.who)+' '+esc(c.who)+' <small>'+(stuMeta(c.uid)?esc(stuMeta(c.uid))+' · ':'')+'<span class="mono">ID '+esc(c.uid)+'</span></small></h3><span class="chip">'+esc(tr('lc.lang',{l:LANG_NAME[c.lang]}))+'</span>'+lcChip(c)+
     (c.status==='wait'?'<button type="button" class="primary sm" data-lcj>'+tr('lc.join')+'</button>':'')+'</div>';
-  const ini=esc((ACCOUNTS[c.uid]||{}).ini||'?'),row=(cls,av,t)=>'<div class="row'+cls+'"><div class="av">'+av+'</div><div class="bub">'+esc(t)+'</div></div>';
+  const ini=esc((ACCOUNTS[c.uid]||{}).ini||(c.who||'?').charAt(0).toUpperCase()),row=(cls,av,t)=>'<div class="row'+cls+'"><div class="av">'+av+'</div><div class="bub">'+esc(t)+'</div></div>';
   const sysL=t=>'<div class="sys">'+esc(t)+'</div>';
   $('lc-thread').hidden=false;
   $('lc-thread').innerHTML='<div class="sys">'+esc(tr('lc.before'))+'</div>'+c.hist.map(x=>row(x.me?' hist':' hist bot',x.me?ini:'HD',x.t)).join('')+sysL(tr('lc.handover'))+

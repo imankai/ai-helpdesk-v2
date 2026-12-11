@@ -64,6 +64,7 @@ button.primary:hover,form.in button[type=submit]:hover{background:var(--accent-h
 .chip.warn{background:var(--warn-soft);color:var(--warn-ink)}
 .chip.prog{background:var(--info-soft);color:var(--info-ink)}
 .chip.done{background:var(--ok-soft);color:var(--ok)}
+.chip.closed{background:var(--surface2);color:var(--muted)}
 .count{font-size:12px;font-weight:600;background:var(--surface2);color:var(--muted);border-radius:999px;padding:0 8px;line-height:20px;min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
 .empty{background:var(--surface);border:1px dashed var(--line2);border-radius:var(--r);padding:28px;color:var(--muted);text-align:center;list-style:none}
 .link{border:0;background:none;color:var(--alert);cursor:pointer;padding:0;font-size:14px;text-decoration:underline}
@@ -267,10 +268,11 @@ form.in button[type=submit]{display:flex;align-items:center;gap:6px;border-radiu
 form.in button[type=submit] .i{width:18px;height:18px}
 
 /* ---------- staff board ---------- */
-.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start}
 .col{background:var(--th-bg);border:1px solid var(--line);border-top:3px solid var(--warn-ink);border-radius:var(--r);padding:12px}
 .col[data-s="In-progress"]{border-top-color:var(--info)}
 .col[data-s="Resolved"]{border-top-color:var(--ok)}
+.col[data-s="Closed"]{border-top-color:var(--muted)}
 .col h3{font-size:15px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .col .count{background:var(--surface);color:var(--muted)}
 .tk{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:10px;cursor:pointer;transition:border-color .15s}
@@ -281,7 +283,15 @@ form.in button[type=submit] .i{width:18px;height:18px}
 .tk .d{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px}
 .tk .m{font-size:12.5px;color:var(--muted);margin-top:4px}
 .col .none{color:var(--muted);font-size:14px;padding:6px 2px}
+@media (max-width:1280px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:900px){.board{grid-template-columns:1fr}}
+/* ticket board filters: programme and year of study */
+.bdf{align-items:center;margin:0 0 14px}
+.bdcount{color:var(--muted);font-size:14px}
+@media (max-width:560px){.bdf .fld.inline{flex-direction:column;align-items:stretch;width:100%}.bdf select{width:100%}}
+/* " · Law · 3rd year" after a student's name */
+.pg{font-weight:400;color:var(--muted)}
+.anreq{margin-top:8px}
 .scrim{position:fixed;inset:0;background:rgba(17,17,17,.45);z-index:50;animation:fade .2s}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:var(--surface);border-left:1px solid var(--line);box-shadow:var(--shadow);z-index:60;overflow-y:auto;animation:slide .25s ease-out}
 .panel{padding:20px;display:flex;flex-direction:column;gap:16px}
@@ -399,7 +409,7 @@ tr.flash td{animation:flash 2.2s ease-out}
 .brow b{text-align:right;font-variant-numeric:tabular-nums}
 .track{height:10px;background:var(--surface2);border-radius:999px;overflow:hidden}
 .track i{display:block;height:100%;background:var(--navy)}
-.track i.o{background:var(--accent)}.track i.p{background:var(--avatar)}.track i.g{background:var(--ok)}
+.track i.o{background:var(--accent)}.track i.p{background:var(--avatar)}.track i.g{background:var(--ok)}.track i.m{background:var(--muted)}
 .blk{margin-bottom:28px}
 
 /* about tabs, sprint board, burndown */

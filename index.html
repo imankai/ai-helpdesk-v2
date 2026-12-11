@@ -369,6 +369,11 @@
     <section class="view page" id="v-staff" hidden>
       <h2 data-i18n="bd.title">Ticket board</h2>
       <p class="hint" data-i18n="bd.hint">Student requests from all offices. Open a card to read the conversation, reply or change the status.</p>
+      <div class="selrow bdf" id="s-filter">
+        <label class="fld inline"><span data-i18n="bd.fprog">Programme</span><select id="s-fprog"></select></label>
+        <label class="fld inline"><span data-i18n="bd.fyear">Year of study</span><select id="s-fyear"></select></label>
+        <span class="bdcount" id="s-fcount" role="status"></span>
+      </div>
       <div class="board" id="s-board"></div>
       <div class="scrim" id="s-scrim" hidden></div>
       <div class="drawer" id="s-detail" role="dialog" aria-label="Ticket" hidden></div>
@@ -535,6 +540,7 @@
 
 <script src="i18n.js"></script>
 <script src="nlu.js"></script>
+<script src="backend/programs.js"></script>
 <script src="app.js"></script>
 <script src="ai.js"></script>
 <script src="config.js"></script>

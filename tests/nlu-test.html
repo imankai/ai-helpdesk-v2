@@ -33,6 +33,7 @@ onerror=(m,s,l)=>{document.getElementById('out').textContent='Error: '+m+' ('+(s
 </script>
 <script src="../i18n.js"></script>
 <script src="../nlu.js"></script>
+<script src="../backend/programs.js"></script>
 <script src="../app.js"></script>
 <script src="../ai.js"></script>
 <script>
@@ -824,12 +825,19 @@ const QA=[
  /* demo accounts and the student ID format */
  check('Demo accounts: 9-digit student IDs; the team accounts are 3rd year Information Systems, whatever the first digits say',()=>{
    const team=['240103028','240103004','250103176','240103009'],st_=Object.keys(ACCOUNTS).filter(k=>ACCOUNTS[k].role==='student');
-   return st_.every(isStudentId)&&team.every(k=>ACCOUNTS[k]&&ACCOUNTS[k].year===3&&ACCOUNTS[k].major==='Information Systems')&&ACCOUNTS['250103176'].name==='Kamshat'||st_.join()}),
+   return st_.every(isStudentId)&&team.every(k=>ACCOUNTS[k]&&ACCOUNTS[k].year===3&&ACCOUNTS[k].prog==='0103'&&progName(ACCOUNTS[k].prog,'en')==='Information Systems')&&ACCOUNTS['250103176'].name==='Kamshat'||st_.join()}),
  check('Sign-in format: exactly 9 digits or "staff"; 8 or 10 digits, letters, an empty field and full-width digits are refused',()=>
    ['240103028','260103903','staff'].every(loginOk)&&!['12345678','1234567890','12345678a','','stafff','２４０１０３０２８'].some(loginOk)),
- check('Fictional students: year and programme from the ID (260103903 1st IS, 250107901 2nd CS, 230107902 4th CS; unknown programme → none)',()=>{
-   const p=['260103903','250107901','230107902','240199901'].map(idProfile);
-   return p[0].year===1&&p[0].major==='Information Systems'&&p[1].year===2&&p[1].major==='Computer Science'&&p[2].year===4&&p[2].major==='Computer Science'&&p[3].year===3&&p[3].major===null||JSON.stringify(p)}),
+ check('Fictional students: programme and year from the ID (backend/programs.js); unknown programme → none',()=>{
+   const want={'260103903':['0103',1],'250107901':['0107',2],'230107902':['0107',4],'230204904':['0204',4],'250301905':['0301',2],'240402906':['0402',3],
+     '260501907':['0501',1],'240601908':['0601',3],'230107909':['0107',4],'250103910':['0103',2],'260204911':['0204',1],'240301912':['0301',3],'250402913':['0402',2],
+     '240199901':[null,3],'220103999':['0103',null],'staff':[null,null]};
+   const bad=Object.entries(want).filter(([k,[c,y]])=>{const p=idProfile(k);return p.prog!==c||p.year!==y}).map(([k])=>k);
+   return !bad.length||bad.join()}),
+ check('Programme directory: 7 programmes named in EN / KK / RU; 0204–0601 are marked as demo codes',()=>{const P=HD_PROGRAMS.programs,c=Object.keys(P);
+   return c.join()==='0103,0107,0204,0301,0402,0501,0601'&&c.every(k=>LANGS.every(L=>progName(k,L)))&&progName('0402','en')==='Law'&&progName('0402','ru')==='Юриспруденция'&&
+     c.filter(k=>P[k].demo).join()==='0204,0301,0402,0501,0601'||c.join()}),
+ check('Ticket status "Closed": counted as done like "Resolved"',()=>STATUS.join()==='Open,In progress,Resolved,Closed'&&isDone({status:'Closed'})&&isDone({status:'Resolved'})&&!isDone({status:'In progress'})&&LANGS.every(L=>trL('st.Closed',L)!=='st.Closed')),
  /* US2 IT self-help */
  check('US2 S1 "I forgot my password, what do I do?" → steps and a Reset password button to the self-service page; the bot never asks for the password',()=>{const a=run('I forgot my password, what do I do?').said,o=outs[0];
    return has(a,'Forgot password')&&has(a,'Never type your password in the chat')&&o.acts[0][0]==='Reset password'&&!/(type|send|tell me|write) (me )?your (current |old )?password(?! in the chat)/i.test(a)||a}),

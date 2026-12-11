@@ -52,7 +52,8 @@ Developed by a student team as part of INF451.
 - First-login guided tour (can be replayed from the user menu)
 
 **Staff side**
-- Kanban ticket board (Open / In progress / Resolved) with priority (Low / Medium / High) and a 24-hour reply SLA with an "Overdue" marker
+- Kanban ticket board (Open / In progress / Resolved / Closed) with priority (Low / Medium / High) and a 24-hour reply SLA with an "Overdue" marker; every card shows the student's name, programme and year of study, and the board can be filtered by programme and by year
+- Analytics also shows students' tickets and live chats by programme and by year of study
 - Test assistant: a chat with the bot for checking answers (including the library catalog and the staff member's own library books); ratings go to the Review queue marked Staff, questions are not counted in Analytics
 - Ticket drawer with the conversation, status and priority controls, and reply field
 - Review queue: answers rated "Not helpful" with the question, answer, comment and time, and a "Mark reviewed" button
@@ -118,7 +119,9 @@ The full product backlog (28 user stories in 7 two-week sprints, with estimates,
 
 Demo accounts use 9-digit IDs, password `demo123`. The staff account signs in with the login `staff` (same password): ticket board, review queue, analytics, knowledge base, announcements, attendance (demo), housing requests, live chats, reply templates, Lost & Found.
 
-A student ID follows the SDU format: two digits for the year of admission, four for the programme (`0103` Information Systems, `0107` Computer Science) and a three-digit number. A student ID with any other number of digits is refused, in the browser and on the server. The accounts are not listed on the sign-in screen. **Continue as visitor** opens the chat without an account.
+A student ID follows the SDU format: two digits for the year of admission, four for the programme and a three-digit number. The programmes (names in EN / KK / RU) are listed once, in [backend/programs.js](backend/programs.js), for the server and the browser: `0103` Information Systems and `0107` Computer Science, plus the demo codes `0204` Mathematics, `0301` Finance, `0402` Law, `0501` Journalism and `0601` Foreign Language Education (made up for the demo, not official SDU codes). The year of study comes from the first two digits (`26` = 1st year … `23` = 4th year); the team's own accounts are always 3rd year Information Systems.
+
+The server also has fictional demo students of every programme with tickets and live chats from the last two weeks (`backend/seed_data/demo.json`), so the staff screens have varied data. The seed adds only the users and demo records that are missing (demo records are marked with `is_seed` and `seed_key`) and never changes existing data. A student ID with any other number of digits is refused, in the browser and on the server. The accounts are not listed on the sign-in screen. **Continue as visitor** opens the chat without an account.
 
 Data saved in the browser by an earlier version is replaced by the new demo data automatically. On the server, the accounts of the first demo are renamed to the new IDs at start-up, together with their tickets, live chats, conversations and ratings (`backend/migrate.py`).
 
@@ -218,9 +221,9 @@ API (interactive documentation: https://helpdesk-v2-api-7ct2.onrender.com/docs):
 | `GET /api/health/db` | anyone | checks the database |
 | `POST /api/auth/login` | anyone | `{login, password}` → JWT (HS256, 12 h) with `sub`, `role`; 10 failed attempts from one IP in 10 minutes → 429 |
 | `POST /api/auth/guest` | anyone | visitor token (`role: guest`) |
-| `GET /api/tickets` | student, staff | staff: all; student: only own |
+| `GET /api/tickets` | student, staff | staff: all; student: only own. Optional filters `?prog=0402&year=3`; every ticket has the author's `prog` and `year` |
 | `POST /api/tickets` | student | new ticket; the author is taken from the token, never from the body |
-| `PATCH /api/tickets/{n}` | staff | status, priority, reply |
+| `PATCH /api/tickets/{n}` | staff | status (Open, In progress, Resolved, Closed), priority, reply |
 | `POST /api/tickets/{n}/rating` | the author | 1–5 stars for a resolved ticket |
 | `POST /api/chat/sessions` | student, visitor | join the staff queue |
 | `GET /api/chat/sessions` | everyone signed in | staff: open and recent sessions; others: own |

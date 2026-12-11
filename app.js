@@ -1,20 +1,21 @@
 /* ---------- demo data ---------- */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* Demo accounts. Password for all: demo123. Student IDs have 9 digits, as at SDU: year of admission (26 = 1st year, 25 = 2nd,
-   24 = 3rd, 23 = 4th), programme (0103 Information Systems, 0107 Computer Science), then a 3-digit number. The four team accounts
-   below use the team's real student IDs (with their consent) and are all 3rd year Information Systems, whatever the first digits say;
-   their balances, grades and other records are fictional. The other demo students (server only) have fictional IDs numbered 9xx. */
+   24 = 3rd, 23 = 4th), programme (4 digits, backend/programs.js), then a 3-digit number. The four team accounts below use the
+   team's real student IDs (with their consent) and are all 3rd year Information Systems, whatever the first digits say ("fixed" in
+   programs.js); their balances, grades and other records are fictional. The other demo students (server only) have fictional IDs
+   numbered 9xx. */
 const ACCOUNTS={
-  '250103176':{role:'student',full:'Kamshat',name:'Kamshat',ini:'K',color:'#a63a82',major:'Information Systems',year:3,advisor:'Ayaulym',
+  '250103176':{role:'student',full:'Kamshat',name:'Kamshat',ini:'K',color:'#a63a82',advisor:'Ayaulym',
     tuition:1250000,paid:800000,due:'2026-11-05',hold:'library',sch:'none',
     courses:[{c:"INF 401 Software Engineering",p:null,ok:true},{c:"INF 415 Information Security",p:"INF 320 Computer Networks",ok:false},{c:"MGT 301 Project Management",p:null,ok:true}]},
-  '240103028':{role:'student',full:'Imangali',name:'Imangali',ini:'I',color:'#2f6fd0',major:'Information Systems',year:3,advisor:'Ayaulym',
+  '240103028':{role:'student',full:'Imangali',name:'Imangali',ini:'I',color:'#2f6fd0',advisor:'Ayaulym',
     grant:true,tuition:0,paid:0,due:null,hold:null,sch:'none',
     courses:[{c:"INF 330 Information Systems Analysis",p:null,ok:true},{c:"INF 340 Data Mining",p:"MAT 301 Statistics",ok:false},{c:"INF 350 Web Technologies",p:null,ok:true}]},
-  '240103004':{role:'student',full:'Kenan',name:'Kenan',ini:'K',color:'#c2570c',major:'Information Systems',year:3,advisor:'Ayaulym',
+  '240103004':{role:'student',full:'Kenan',name:'Kenan',ini:'K',color:'#c2570c',advisor:'Ayaulym',
     tuition:1250000,paid:1250000,due:'2026-11-01',hold:null,sch:'active',schAmt:45000,schDay:25,
     courses:[{c:"INF 401 Software Engineering",p:null,ok:true},{c:"INF 360 Cloud Computing",p:"INF 320 Computer Networks",ok:true},{c:"INF 370 Enterprise Systems",p:"INF 330 Information Systems Analysis",ok:false}]},
-  '240103009':{role:'student',full:'Zhanibek',name:'Zhanibek',ini:'Z',color:'#167a50',major:'Information Systems',year:3,advisor:'Ayaulym',
+  '240103009':{role:'student',full:'Zhanibek',name:'Zhanibek',ini:'Z',color:'#167a50',advisor:'Ayaulym',
     tuition:1250000,paid:900000,due:'2026-11-12',hold:'finance',sch:'review',
     courses:[{c:"INF 380 Machine Learning",p:"MAT 301 Statistics",ok:false},{c:"INF 390 Mobile Development",p:null,ok:true},{c:"MGT 301 Project Management",p:null,ok:true}]},
   staff:{role:'staff',full:'Help Desk Staff',name:'Help Desk Staff',ini:'HS',color:'#3b4a5f'}
@@ -33,13 +34,18 @@ const ACAD={
     {c:'INF310',t:'Database Systems',cr:5,g:'B+',term:'s26'},{c:'INF305',t:'Operating Systems',cr:5,g:'A-',term:'s26'},{c:'HIS101',t:'History of Kazakhstan',cr:3,g:'A',term:'s26'}]}};
 /* on-campus housing (US20): dormitory number and room; 240103028 does not live in a dormitory. Fictional. */
 const DORMS={'250103176':{d:1,r:'312'},'240103004':{d:2,r:'105'},'240103009':{d:2,r:'418'}};
-const ID_YEAR={26:1,25:2,24:3,23:4},ID_PROG={'0103':'Information Systems','0107':'Computer Science'};
+/* programmes of study and the ID rule: backend/programs.js, the same list the server uses */
+const PROGS=window.HD_PROGRAMS||{years:{},programs:{},fixed:{}};
 /* login format: a student ID of exactly 9 digits, or "staff" */
 const isStudentId=k=>/^[0-9]{9}$/.test(k),loginOk=k=>k==='staff'||isStudentId(k);
-/* year of study and programme read from a fictional student's ID (the team accounts above set their own) */
-function idProfile(k){const m=/^([0-9]{2})([0-9]{4})[0-9]{3}$/.exec(k||'');return m?{year:ID_YEAR[m[1]]||null,major:ID_PROG[m[2]]||null}:{year:null,major:null}}
+/* programme code and year of study of a student ID: the team's fixed profile, else the first two digits (year) and the next four
+   (programme); null for staff, visitors and unknown codes */
+function idProfile(k){const f=PROGS.fixed[k];if(f)return{prog:f.prog,year:f.year};
+  const m=/^([0-9]{2})([0-9]{4})[0-9]{3}$/.exec(k||'');return m?{prog:PROGS.programs[m[2]]?m[2]:null,year:PROGS.years[m[1]]||null}:{prog:null,year:null}}
+/* programme name in a language (the interface language by default) */
+const progName=(c,L)=>{const p=c&&PROGS.programs[c];return p?p[L||ui]||p.en:''};
 /* contact email from the account (fictional): first name @university.demo; the staff account uses the Help Desk address */
-Object.entries(ACCOUNTS).forEach(([k,a])=>{a.login=k;a.id=k;a.first=a.name.split('.')[0];a.mail=k==='staff'?'helpdesk@university.demo':a.name.toLowerCase()+'@university.demo';if(ACAD[k])a.acad=ACAD[k];if(a.role==='student')a.dorm=DORMS[k]||null});
+Object.entries(ACCOUNTS).forEach(([k,a])=>{a.login=k;a.id=k;a.first=a.name.split('.')[0];a.mail=k==='staff'?'helpdesk@university.demo':a.name.toLowerCase()+'@university.demo';if(ACAD[k])a.acad=ACAD[k];if(a.role==='student'){a.dorm=DORMS[k]||null;Object.assign(a,idProfile(k))}});
 /* course code -> title, from the students' records and their registration lists ("INF 401 Software Engineering") */
 const COURSE_T={};
 Object.values(ACAD).forEach(a=>a.courses.forEach(x=>{COURSE_T[x.c]=x.t}));
@@ -94,7 +100,9 @@ const OFFICES=["Registrar","IT Support","Finance","Student Affairs"];
 /* ---------- state ---------- */
 let U=null;                 /* logged-in account */
 const PASS='demo123';
-const STATUS=['Open','In progress','Resolved'];
+const STATUS=['Open','In progress','Resolved','Closed'];
+/* a ticket that needs no more work: resolved, or closed without a resolution */
+const isDone=t=>t.status==='Resolved'||t.status==='Closed';
 const HR=3600e3;
 /* tickets from other students, so the staff queue is not empty on first launch */
 const seedTickets=()=>{const n=Date.now();return[

@@ -94,9 +94,9 @@ async function run(){
   add('Home · a team account shows 3rd year Information Systems and the 9-digit ID',/Information Systems, 3rd year · ID 240103028/.test(sub),sub);
   await logout();
   /* the first-year demo student with a fictional ID: year and programme come from the ID */
-  const p1=w.idProfile('260103903'),p2=w.idProfile('250107901'),p4=w.idProfile('230107902');
-  add('Year of study and programme from a fictional ID (26… = 1st year IS, 25…0107 = 2nd year CS, 23…0107 = 4th year CS)',
-    p1.year===1&&p1.major==='Information Systems'&&p2.year===2&&p2.major==='Computer Science'&&p4.year===4&&p4.major==='Computer Science',JSON.stringify([p1,p2,p4]));
+  const p1=w.idProfile('260103903'),p2=w.idProfile('250107901'),p4=w.idProfile('240402906');
+  add('Year of study and programme from a fictional ID (26…0103 = 1st year IS, 25…0107 = 2nd year CS, 24…0402 = 3rd year Law)',
+    p1.year===1&&p1.prog==='0103'&&p2.year===2&&p2.prog==='0107'&&p4.year===3&&p4.prog==='0402',JSON.stringify([p1,p2,p4]));
   /* old data saved by the previous version (state v7, the old 8-digit demo IDs) is replaced by the new demo data */
   localStorage.setItem('hd-state',JSON.stringify({v:7,tickets:[{n:1,uid:'12345678',who:'Imangali',office:'IT Support',desc:'old',status:'Open',at:Date.now()}],convs:{'12345678':[]}}));
   await load();await sleep(200);await login('240103028');
@@ -198,6 +198,51 @@ async function run(){
   for(const v of ['staff','review','analytics','kb','ann','att','housing','livechat','templates','lostfound','chat','history','campus','faq','about']){w.show(v);await sleep(60);audit('staff · '+v)}
   w.show('kb');w.kbOpen('ev-hack');await sleep(60);audit('staff · knowledge base editor');w.kbClose();
   w.show('staff');const tk=d.querySelector('#s-board [data-n]');if(tk){tk.click();await sleep(60);audit('staff · ticket drawer')}
+  /* students' programme and year (backend/programs.js): board cards, filters, the drawer, live chats and Analytics */
+  {if(!$('s-scrim').hidden)$('s-scrim').click();w.show('staff');await sleep(60);
+   const cols=[...d.querySelectorAll('#s-board .col h3')].map(h=>h.firstChild.textContent.trim());
+   const card=n=>d.querySelector('#s-board [data-n="'+n+'"] .nm > span:last-child');
+   add('Board · four columns, the new one is Closed',cols.join()==='Open,In progress,Resolved,Closed',cols.join());
+   add('Board · each card shows name · programme · year ("Dana · Computer Science · 2nd year", team: "3rd year Information Systems")',
+     card(10230).textContent.trim()==='Dana · Computer Science · 2nd year'&&card(10229).textContent.trim()==='Imangali · Information Systems · 3rd year',card(10230).textContent+' | '+card(10229).textContent);
+   const cards=()=>[...d.querySelectorAll('#s-board [data-n]')].map(b=>+b.dataset.n).sort().join();
+   const pick=(id,v)=>{const s=$(id);s.value=v;s.dispatchEvent(new w.Event('change',{bubbles:true}))};
+   const total=d.querySelectorAll('#s-board [data-n]').length;
+   pick('s-fprog','0107');await sleep(40);const cs=cards(),cnt1=$('s-fcount').textContent;
+   pick('s-fyear','2');await sleep(40);const cs2=cards();
+   pick('s-fprog','');pick('s-fyear','4');await sleep(40);const y4=cards();
+   pick('s-fyear','');await sleep(40);
+   add('Board · filter by programme (Computer Science → Dana and Timur), then by year (2nd → Dana), by year alone (4th → Timur); "All" shows everything again',
+     cs==='10224,10225,10230,10231'&&cnt1==='Shown: 4 of '+total+' tickets'&&cs2==='10224,10230'&&y4==='10225,10231'&&d.querySelectorAll('#s-board [data-n]').length===total&&$('s-fcount').textContent==='',[cs,cnt1,cs2,y4].join(' | '));
+   add('Board · filters have labels and every programme of the directory',d.querySelector('label[for],label').textContent&&$('s-fprog').closest('label')&&$('s-fyear').closest('label')&&$('s-fprog').options.length===8&&$('s-fyear').options.length===5,$('s-fprog').options.length+'/'+$('s-fyear').options.length);
+   w.setUI('ru');await sleep(40);
+   const ru=card(10230).textContent.trim(),ruOpt=[...$('s-fprog').options].map(o=>o.textContent),kkOk=(w.setUI('kk'),card(10230).textContent.trim());
+   w.setUI('en');await sleep(40);
+   add('Board · programme and year in the interface language (RU "Компьютерные науки · 2 курс", KK "2-курс")',ru==='Dana · Компьютерные науки · 2 курс'&&ruOpt[0]==='Все программы'&&ruOpt.includes('Юриспруденция')&&/Компьютерлік ғылымдар · 2-курс$/.test(kkOk),ru+' | '+kkOk);
+   d.querySelector('#s-board [data-n="10224"]').click();await sleep(60);
+   add('Ticket drawer · the student line has the programme and year',/Student: Dana · Computer Science · 2nd year · ID 250107901/.test(d.querySelector('#s-detail .meta').textContent),d.querySelector('#s-detail .meta').textContent.slice(0,90));
+   $('s-scrim').click();
+   /* a live chat of a fictional Law student (added only in this browser, removed again) */
+   w.eval("st.live.push({id:'t-zar',uid:'240402906',who:'Zarina',lang:'ru',status:'wait',staff:'',at:Date.now()-6e4,upd:Date.now()-6e4,hist:[{me:true,t:'Где общежитие?'}],msgs:[],seen:0});sync()");
+   w.show('livechat');await sleep(60);const li=d.querySelector('#lc-queue [data-lc="t-zar"]');li.click();await sleep(60);
+   add('Live chats · the queue and the chat header show name · programme · year',/Zarina · Law · 3rd year/.test(li.textContent)&&/Law · 3rd year · ID 240402906/.test($('lc-head').textContent),li.textContent.slice(0,80));
+   w.show('analytics');await sleep(60);
+   const who=$('an-who'),rows=who?[...who.querySelectorAll('.brow')].map(r=>r.querySelector('span').textContent+'='+r.querySelector('b').textContent):[];
+   add('Analytics · requests by programme (7 rows) and by year (4 rows): tickets and live chats; IS 3rd year = the team, Law = the live chat',
+     rows.length===11&&rows.includes('Information Systems=4')&&rows.includes('Computer Science=4')&&rows.includes('Law=1')&&rows.includes('3rd year=5')&&rows.includes('2nd year=2')&&rows.includes('4th year=2'),rows.join(', '));
+   const bars4=d.querySelector('#an .duo .blk').querySelectorAll('.brow').length;
+   add('Analytics · tickets by status has a Closed row',bars4===4&&/Closed/.test(d.querySelector('#an .duo .blk').textContent),String(bars4));
+   for(const th of ['light','dark']){d.documentElement.dataset.theme=th;w.show('staff');await sleep(40);
+     const els=[d.querySelector('#s-board .pg'),$('s-fprog'),d.querySelector('#s-filter label span')];w.show('analytics');await sleep(40);els.push(d.querySelector('#an-who .brow span'));
+     const low=els.map(e=>ratio(w.getComputedStyle(e).color,bgOf(e))).filter(r=>r<4.5);
+     add('Theme '+th+': programme / year texts, filters and the Analytics breakdown have contrast of at least 4.5:1',els.every(Boolean)&&low.length===0,low.map(r=>r.toFixed(1)).join(', '))}
+   d.documentElement.dataset.theme='light';F.width=390;await sleep(250);w.show('staff');await sleep(60);
+   const sf=$('s-filter'),fw=d.documentElement.clientWidth,over=[...sf.querySelectorAll('select,label')].filter(e=>e.getBoundingClientRect().right>fw+1);
+   const colW=d.querySelector('#s-board .col').getBoundingClientRect().width;w.show('analytics');await sleep(60);
+   const anOver=[...$('an-who').querySelectorAll('.brow')].filter(e=>e.getBoundingClientRect().right>fw+1).length;
+   add('Phone width (390 px): filters, one board column and the Analytics breakdown fit the screen',over.length===0&&colW>fw*0.7&&anOver===0,'over '+over.length+' col '+Math.round(colW)+' an '+anOver);
+   F.width=1200;await sleep(250);
+   w.eval("st.live=st.live.filter(c=>c.id!=='t-zar');save();sync()");}
   /* ---------- visitor ---------- */
   await logout();await login('guest');
   w.show('history');await sleep(60);
