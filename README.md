@@ -8,7 +8,7 @@ Developed by a student team as part of INF451.
 
 **Live demo:** https://ai-helpdesk-v2.netlify.app/
 
-**Stable version:** https://ai-university-helpdesk.netlify.app/
+**Stable version(without backend):** https://ai-university-helpdesk.netlify.app/
 
 **Backend (v2):** https://helpdesk-v2-api-7ct2.onrender.com · API documentation (Swagger): https://helpdesk-v2-api-7ct2.onrender.com/docs
 
